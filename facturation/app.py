@@ -93,7 +93,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             lignes.append(d)
         total = cx.execute("SELECT count(*) FROM factures").fetchone()[0]
         clients = cx.execute("SELECT * FROM clients ORDER BY nom").fetchall()
-        return render_template("liste.html", lignes=lignes, total=total, du=regles.total_du(cx, jour),
+        en_retard = sum(regles.totaux(cx, fid)["a_payer"] for (fid,) in cx.execute(
+            "SELECT id FROM factures WHERE statut = 'validee' AND sorte != 'avoir'").fetchall()
+            if regles.etat(cx, fid, jour) == "en_retard")
+        return render_template("liste.html", lignes=lignes, total=total, du=regles.total_du(cx, jour), en_retard=en_retard,
                                filtres=FILTRES, filtre_etat=filtre_etat, filtre_client=filtre_client,
                                clients=clients, aujourd_hui=jour.isoformat())
 

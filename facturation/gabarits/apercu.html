@@ -44,7 +44,7 @@
 </div>
 {% endif %}
 {% if f.statut == 'validee' and f.pdf_chemin %}
-<iframe class="apercu-cadre" src="{{ url_for('pdf', facture_id=f.id) }}" title="La facture telle qu'elle a été émise"></iframe>
+<iframe class="apercu-cadre" src="{{ url_for('pdf', facture_id=f.id) }}#toolbar=0&navpanes=0&view=FitH" title="La facture telle qu'elle a été émise"></iframe>
 {% else %}
 <iframe class="apercu-cadre" src="{{ url_for('facture_html', facture_id=f.id) }}" title="Aperçu de la facture"></iframe>
 {% endif %}

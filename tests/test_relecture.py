@@ -141,4 +141,4 @@ def test_facture_validee_montre_le_pdf_emis(app, web):
     fid = _brouillon(web, cid)
     web.post(f"/factures/{fid}/valider")
     page = _texte(web.get(f"/factures/{fid}/apercu"))
-    assert f'src="/factures/{fid}/pdf"' in page
+    assert f'src="/factures/{fid}/pdf#' in page
