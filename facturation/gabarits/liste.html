@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Factures</h1>
+<div class="resume">
+  <span class="du">{{ du | euros }}</span><span class="du-label">Reste dû par les clients</span>
+</div>
+{% if total %}
+<div class="filtres">
+  {% for valeur, nom in filtres %}
+    <a href="{{ url_for('liste', etat=valeur or None, client=filtre_client or None) }}" {% if valeur == filtre_etat %}aria-current="true"{% endif %}>{{ nom }}</a>
+  {% endfor %}
+  <form method="get" style="margin-left:auto">
+    {% if filtre_etat %}<input type="hidden" name="etat" value="{{ filtre_etat }}">{% endif %}
+    <label class="aide" for="filtre-client" style="display:inline;margin-right:8px">Client</label>
+    <select id="filtre-client" name="client" onchange="this.form.submit()" style="width:auto">
+      <option value="">Tous</option>
+      {% for c in clients %}<option value="{{ c.id }}" {% if filtre_client == c.id|string %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+{% endif %}
+<div class="carte">
+{% if lignes %}
+  <table class="factures">
+    <thead><tr><th>Numéro</th><th>Date</th><th>Client</th><th>Objet</th><th class="num">Montant</th><th>État</th><th><span class="sr">Action</span></th></tr></thead>
+    <tbody>
+    {% for d in lignes %}{% set f = d.f %}
+      <tr>
+        <td class="numero"><a href="{{ url_for('apercu', facture_id=f.id) }}">{% if f.numero %}{{ f.numero }}{% else %}Brouillon{% endif %}</a></td>
+        <td>{{ f.date_facture | date_fr }}</td>
+        <td>{{ d.client.nom }}</td>
+        <td class="objet" title="{{ d.objet }}">{% if f.sorte == 'acompte' %}Acompte · {% endif %}{{ d.objet }}</td>
+        <td class="num">{{ d.totaux.a_payer | euros }}</td>
+        <td><span class="etat {{ d.etat }}">{% if d.etat == 'payee' %}Payée le {{ f.paye_le | date_fr }}{% else %}{{ d.etat_libelle }}{% endif %}</span></td>
+        <td>
+          <div class="actions">
+          {% if d.etat == 'brouillon' %}
+            <a class="bouton" href="{{ url_for('apercu', facture_id=f.id) }}">Reprendre</a>
+          {% elif d.etat in ('a_payer', 'en_retard') %}
+            <form method="post" action="{{ url_for('payee', facture_id=f.id) }}">
+              <input type="hidden" name="paye_le" value="{{ aujourd_hui }}">
+              <button class="bouton" title="Paiement reçu aujourd'hui ; la date se corrige sur la page de la facture">Payée</button>
+            </form>
+          {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% elif total %}
+  <div class="vide"><p>Aucune facture ne correspond à ce filtre.</p><a class="bouton" href="{{ url_for('liste') }}">Voir toutes les factures</a></div>
+{% else %}
+  <div class="vide"><p>Aucune facture pour l'instant.</p><a class="bouton principal" href="{{ url_for('nouvelle') }}">Faire la première facture</a></div>
+{% endif %}
+</div>
+{% endblock %}

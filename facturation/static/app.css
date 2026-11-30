@@ -1,0 +1,90 @@
+/* Habillage provisoire : l'allure se choisit avec Adam (tâche 5). */
+:root {
+  --fond: #f6f5f2; --surface: #ffffff; --encre: #1a1a1a; --encre-2: #5b5b58; --trait: #dddbd5;
+  --accent: #1a1a1a; --sur-accent: #ffffff; --retard: #a3271b; --ok: #2f6b3a; --focus: #2457c5;
+}
+* { box-sizing: border-box; }
+html { font-size: 15px; }
+body { margin: 0; background: var(--fond); color: var(--encre); font-family: "Inter", system-ui, sans-serif;
+       font-weight: 400; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.barre { display: flex; align-items: center; gap: 24px; padding: 14px 32px; background: var(--surface);
+         border-bottom: 1px solid var(--trait); }
+.barre .marque { font-weight: 600; letter-spacing: -0.01em; }
+.barre nav { display: flex; gap: 4px; }
+.barre nav a { text-decoration: none; padding: 8px 12px; border-radius: 8px; color: var(--encre-2); }
+.barre nav a:hover { background: var(--fond); }
+.barre nav a[aria-current="page"] { color: var(--encre); font-weight: 600; background: var(--fond); }
+.barre .ecart { flex: 1; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px; }
+h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 4px; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 32px 0 12px; }
+.sous-titre { color: var(--encre-2); margin: 0 0 24px; }
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px;
+          padding: 0 14px; border-radius: 8px; border: 1px solid var(--trait); background: var(--surface);
+          color: var(--encre); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+          transition: background-color 140ms ease-out, border-color 140ms ease-out; }
+.bouton:hover { border-color: #b9b6ae; }
+.bouton:active { opacity: 0.7; }
+.bouton.principal { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+.bouton.principal:hover { background: #333; }
+.bouton.discret { border-color: transparent; background: transparent; color: var(--encre-2); font-weight: 400; }
+.bouton.discret:hover { background: var(--fond); }
+.messages { list-style: none; padding: 0; margin: 0 0 20px; }
+.messages li { background: var(--surface); border: 1px solid var(--trait); border-radius: 10px; padding: 12px 16px; }
+.erreurs { background: #fbf1ef; border: 1px solid #e8c4bd; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; }
+.erreurs ul { margin: 6px 0 0; padding-left: 18px; }
+.resume { display: flex; align-items: baseline; gap: 24px; margin-bottom: 20px; }
+.resume .du { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resume .du-label { color: var(--encre-2); }
+.filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.filtres a { text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--trait);
+             background: var(--surface); color: var(--encre-2); }
+.filtres a[aria-current="true"] { color: var(--sur-accent); background: var(--accent); border-color: var(--accent); }
+.filtres select { margin-left: auto; }
+.carte { background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; }
+table.factures { width: 100%; border-collapse: collapse; }
+.factures th { text-align: left; font-weight: 600; font-size: 0.8rem; color: var(--encre-2); padding: 12px 16px;
+               border-bottom: 1px solid var(--trait); }
+.factures td { padding: 12px 16px; border-bottom: 1px solid var(--trait); vertical-align: middle; }
+.factures tr:last-child td { border-bottom: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numero { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.objet { color: var(--encre-2); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etat { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; border: 1px solid var(--trait); white-space: nowrap; }
+.etat.en_retard { color: var(--retard); border-color: #e3b5ae; font-weight: 600; }
+.etat.payee { color: var(--ok); border-color: #b8d2bd; }
+.etat.brouillon, .etat.annulee, .etat.avoir { color: var(--encre-2); border-style: dashed; }
+.actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.actions form { display: flex; gap: 6px; align-items: center; margin: 0; }
+.vide { padding: 48px 24px; text-align: center; color: var(--encre-2); }
+.vide p { margin: 0 0 16px; }
+label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; }
+.aide { font-weight: 400; color: var(--encre-2); font-size: 0.85rem; }
+input, select { font: inherit; min-height: 36px; padding: 6px 10px; border: 1px solid #c9c6bf; border-radius: 8px;
+                background: var(--surface); color: var(--encre); width: 100%; }
+input[type="date"] { width: auto; }
+.champ { margin-bottom: 16px; position: relative; }
+.grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.bloc { padding: 24px; margin-bottom: 20px; }
+.lignes-saisie { width: 100%; border-collapse: collapse; }
+.lignes-saisie th { text-align: left; font-size: 0.85rem; padding: 0 8px 6px 0; }
+.lignes-saisie td { padding: 0 8px 8px 0; }
+.lignes-saisie .c-date { width: 170px; }
+.lignes-saisie .c-montant { width: 150px; }
+.lignes-saisie .c-retirer { width: 44px; }
+.pied-form { display: flex; gap: 12px; align-items: center; }
+.mot { font-size: 0.8rem; color: var(--ok); min-height: 1.2em; margin-top: 4px; }
+.mot.non { color: var(--retard); }
+.apercu-cadre { width: 100%; height: 1160px; border: 1px solid var(--trait); border-radius: 12px; background: #fff; }
+.fiche-client { padding: 20px 24px; margin-bottom: 16px; }
+.fiche-client h3 { margin: 0 0 12px; font-size: 1rem; }
+@media (max-width: 760px) {
+  main { padding: 20px 16px; } .barre { padding: 12px 16px; flex-wrap: wrap; } .grille { grid-template-columns: 1fr; }
+  .objet { display: none; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.factures .numero a { text-decoration: none; }
+.factures .numero a:hover { text-decoration: underline; }
+.factures tbody tr:hover { background: #faf9f7; }

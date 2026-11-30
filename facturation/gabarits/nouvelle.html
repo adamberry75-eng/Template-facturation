@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titre %}{% if facture_id %}Modifier le brouillon{% else %}Nouvelle facture{% endif %}{% endblock %}
+{% block action %}{% endblock %}
+{% block contenu %}
+<h1>{% if facture_id %}Modifier le brouillon{% else %}Nouvelle facture{% endif %}</h1>
+<p class="sous-titre">Le numéro et la date sont posés à la validation, après l'aperçu.</p>
+{% if erreurs %}<div class="erreurs" role="alert"><strong>À corriger avant l'aperçu</strong><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('modifier', facture_id=facture_id) if facture_id else url_for('nouvelle') }}">
+  <div class="carte bloc">
+    <div class="grille">
+      <div class="champ">
+        <label for="client_id">Client</label>
+        <select id="client_id" name="client_id" required>
+          <option value="">Choisir…</option>
+          {% for c in clients %}<option value="{{ c.id }}" {% if v.client_id == c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+        </select>
+        {% if not clients %}<p class="aide">Aucun client encore : <a href="{{ url_for('clients') }}">ajoute-le dans Clients</a>.</p>{% endif %}
+      </div>
+      <div class="champ">
+        <label for="sorte">Sorte</label>
+        <select id="sorte" name="sorte">
+          <option value="facture" {% if v.sorte != 'acompte' %}selected{% endif %}>Facture</option>
+          <option value="acompte" {% if v.sorte == 'acompte' %}selected{% endif %}>Facture d'acompte</option>
+        </select>
+      </div>
+    </div>
+    <div class="champ" data-pour="acompte">
+      <label for="prestation">Prestation concernée <span class="aide">— ex. « Prestation Kashama du 12/10/2024 »</span></label>
+      <input id="prestation" name="prestation" value="{{ v.prestation or '' }}">
+    </div>
+  </div>
+
+  <div class="carte bloc">
+    <h2 style="margin-top:0">Lignes</h2>
+    <table class="lignes-saisie" id="lignes">
+      <thead><tr><th>Libellé</th><th class="c-date">Date de prestation <span class="aide">(facultative)</span></th><th class="c-montant">Montant (€)</th><th class="c-retirer"></th></tr></thead>
+      <tbody>
+      {% set lignes = v.saisies or [('', None, '')] %}
+      {% for libelle, quand, montant in lignes %}
+        <tr>
+          <td><input name="libelle" value="{{ libelle }}" aria-label="Libellé" placeholder="Redevance du 4e trimestre 2024"></td>
+          <td class="c-date"><input type="date" name="date_prestation" value="{{ quand or '' }}" aria-label="Date de prestation"></td>
+          <td class="c-montant"><input name="montant" inputmode="decimal" value="{{ montant }}" aria-label="Montant en euros" class="num"></td>
+          <td class="c-retirer"><button type="button" class="bouton discret retirer" aria-label="Retirer la ligne">×</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <template id="modele-ligne"><tr>
+      <td><input name="libelle" aria-label="Libellé"></td>
+      <td class="c-date"><input type="date" name="date_prestation" aria-label="Date de prestation"></td>
+      <td class="c-montant"><input name="montant" inputmode="decimal" aria-label="Montant en euros" class="num"></td>
+      <td class="c-retirer"><button type="button" class="bouton discret retirer" aria-label="Retirer la ligne">×</button></td>
+    </tr></template>
+    <button type="button" class="bouton discret" id="ajouter-ligne">+ Ajouter une ligne</button>
+  </div>
+
+  {% if acomptes %}
+  <div class="carte bloc" data-pour="facture">
+    <h2 style="margin-top:0">Acomptes à déduire</h2>
+    {% for a in acomptes %}
+      <label data-client="{{ a.client_id }}" style="font-weight:400;display:flex;gap:8px;align-items:center">
+        <input type="checkbox" name="acomptes" value="{{ a.id }}" style="width:auto;min-height:auto" {% if a.id in v.acomptes %}checked{% endif %}>
+        Acompte {{ a.numero }} du {{ a.date_facture | date_fr }} — {{ a.montant | euros }}{% if a.prestation %} · {{ a.prestation }}{% endif %}
+      </label>
+    {% endfor %}
+    <p class="aide" id="aucun-acompte">Aucun acompte en attente pour ce client.</p>
+  </div>
+  {% endif %}
+
+  <div class="carte bloc">
+    <div class="grille">
+      <div class="champ">
+        <label for="echeance_choisie">Échéance <span class="aide">— vide : {{ delai }} jours après la validation</span></label>
+        <input type="date" id="echeance_choisie" name="echeance_choisie" value="{{ v.echeance_choisie or '' }}">
+      </div>
+      <div class="champ">
+        <label for="piece">Relevé ou contrat joint <span class="aide">(facultatif)</span></label>
+        <input type="file" id="piece" name="piece">
+        {% if v.piece %}<p class="aide">Déjà joint : {{ v.piece.split('/')[-1] }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="pied-form">
+    <button class="bouton principal">Voir la facture</button>
+    <a class="bouton discret" href="{{ url_for('liste') }}">Retour aux factures</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titre %}Aperçu{% endblock %}
+{% block action %}{% endblock %}
+{% block contenu %}
+{% set f = d.f %}
+<h1>{% if f.numero %}{{ d.titre }} {{ f.numero }}{% else %}Aperçu de la facture{% endif %}</h1>
+<p class="sous-titre">{{ d.client.nom }} · {{ d.totaux.a_payer | euros }}</p>
+{% if manques %}
+  <div class="erreurs" role="alert"><strong>Avant de valider, il manque :</strong>
+    <ul>{% for m in manques %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% if manque_reglages %}<p><a href="{{ url_for('reglages') }}">Ouvrir les réglages</a></p>{% endif %}
+    {% if 'SIREN ou RNA du client' in manques or 'adresse du client' in manques %}<p><a href="{{ url_for('clients') }}">Compléter le client</a></p>{% endif %}
+  </div>
+{% endif %}
+{% if f.statut == 'brouillon' %}
+<div class="pied-form" style="margin-bottom:20px">
+  <form method="post" action="{{ url_for('valider', facture_id=f.id) }}">
+    <button class="bouton principal" {% if manques %}disabled aria-disabled="true"{% endif %}>Valider et ranger la facture</button>
+  </form>
+  <a class="bouton" href="{{ url_for('modifier', facture_id=f.id) }}">Modifier</a>
+  <form method="post" action="{{ url_for('supprimer_brouillon', facture_id=f.id) }}"><button class="bouton discret">Supprimer le brouillon</button></form>
+</div>
+<p class="aide">À la validation, la facture reçoit son numéro, se range sur le NAS et ne se modifie plus.</p>
+{% endif %}
+{% if f.statut == 'validee' %}
+<div class="carte bloc">
+  <div class="pied-form" style="flex-wrap:wrap">
+    {% if f.pdf_chemin %}<a class="bouton" href="{{ url_for('pdf', facture_id=f.id) }}" target="_blank">Ouvrir le PDF</a>{% endif %}
+    <span class="etat {{ d.etat }}">{% if d.etat == 'payee' %}Payée le {{ f.paye_le | date_fr }}{% else %}{{ d.etat_libelle }}{% endif %}</span>
+    {% if d.etat in ('a_payer', 'en_retard') %}
+      <form method="post" action="{{ url_for('payee', facture_id=f.id) }}" class="pied-form">
+        <label for="paye_le" style="margin:0">Paiement reçu le</label>
+        <input type="date" id="paye_le" name="paye_le" value="{{ aujourd_hui }}" style="width:auto">
+        <button class="bouton principal">Noter le paiement</button>
+      </form>
+    {% elif d.etat == 'payee' %}
+      <form method="post" action="{{ url_for('non_payee', facture_id=f.id) }}"><button class="bouton discret">Annuler le paiement</button></form>
+    {% endif %}
+    {% if d.etat in ('a_payer', 'en_retard', 'payee') %}
+      <a class="bouton discret" href="{{ url_for('avoir', facture_id=f.id) }}">Annuler la facture par un avoir…</a>
+    {% endif %}
+  </div>
+  {% if f.pdf_chemin %}<p class="aide" style="margin:12px 0 0">Rangée sur le NAS : {{ f.pdf_chemin }}</p>{% endif %}
+</div>
+{% endif %}
+<iframe class="apercu-cadre" src="{{ url_for('facture_html', facture_id=f.id) }}" title="Aperçu de la facture"></iframe>
+{% endblock %}

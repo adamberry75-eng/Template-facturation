@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titre %}Réglages{% endblock %}
+{% macro champ(nom, libelle, valeur, aide='', type='text') %}
+  <div class="champ">
+    <label for="r-{{ nom }}">{{ libelle }}{% if aide %} <span class="aide">— {{ aide }}</span>{% endif %}</label>
+    <input id="r-{{ nom }}" name="{{ nom }}" type="{{ type }}" value="{{ valeur or '' }}" data-enregistre="{{ url_for('reglages_champ') }}">
+    <div class="mot" aria-live="polite"></div>
+  </div>
+{% endmacro %}
+{% block contenu %}
+<h1>Réglages</h1>
+<p class="sous-titre">Chaque champ s'enregistre quand tu le quittes.</p>
+<div class="carte bloc">
+  <h2 style="margin-top:0">L'association</h2>
+  <div class="grille">
+    {{ champ('nom', "Nom", asso.nom) }}
+    {{ champ('contact', "E-mail de contact", asso.contact) }}
+    {{ champ('adresse', "Adresse", asso.adresse) }}
+    {{ champ('telephone', "Téléphone", asso.telephone) }}
+    {{ champ('code_postal', "Code postal", asso.code_postal) }}
+    {{ champ('ville', "Ville", asso.ville) }}
+    {{ champ('siret', "SIRET", asso.siret) }}
+    {{ champ('rna', "RNA", asso.rna) }}
+    {{ champ('siren', "SIREN", asso.siren) }}
+    {{ champ('naf', "Code NAF", asso.naf) }}
+  </div>
+</div>
+<div class="carte bloc">
+  <h2 style="margin-top:0">Paiement</h2>
+  <div class="grille">
+    {{ champ('iban', "IBAN", asso.iban) }}
+    {{ champ('bic', "BIC", asso.bic) }}
+    {{ champ('delai_jours', "Délai de paiement", asso.delai_jours, "en jours", "number") }}
+  </div>
+</div>
+<div class="carte bloc">
+  <h2 style="margin-top:0">TVA</h2>
+  <div class="champ">
+    <label for="r-mention_tva">Mention imprimée sur les factures <span class="aide">— à confirmer par les impôts</span></label>
+    <select id="r-mention_tva" name="mention_tva" data-enregistre="{{ url_for('reglages_champ') }}">
+      <option value="franchise" {% if asso.mention_tva == 'franchise' %}selected{% endif %}>Assujettie, en franchise — « {{ mentions.franchise }} »</option>
+      <option value="non_assujettie" {% if asso.mention_tva == 'non_assujettie' %}selected{% endif %}>Non assujettie — « {{ mentions.non_assujettie }} »</option>
+    </select>
+    <div class="mot" aria-live="polite"></div>
+  </div>
+</div>
+<div class="carte bloc">
+  <h2 style="margin-top:0">Numérotation et rangement</h2>
+  {{ champ('premier_numero', "Premier numéro de " ~ annee, premier, "vide : la série commence à 001") }}
+  {{ champ('dossier_rangement', "Dossier des factures sur le NAS", asso.dossier_rangement) }}
+  {{ champ('page_vault', "Page de suivi dans le vault", asso.page_vault) }}
+</div>
+{% endblock %}
