@@ -11,7 +11,7 @@ ASSOCIATION = {
     "nom": "Oumami Records", "adresse": "21 rue de la Santé", "code_postal": "94120",
     "ville": "Fontenay-sous-Bois", "siret": "91952345600011", "siren": "919523456", "naf": "9001Z",
     "rna": "W942011604", "mention_tva": "franchise",
-    "dossier_rangement": "/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées",
+    "dossier_rangement": "/Volumes/Oumami_Records/Comptabilité/Factures",
     "page_vault": str(VAULT / "01-label/finances/factures.md"),
 }
 

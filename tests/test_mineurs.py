@@ -12,11 +12,11 @@ from tests.test_app import _brouillon, _texte, app, web  # noqa: F401
 J = date(2026, 11, 30)
 
 
-# rangement : Envoyées/<Client>/<AAAA>/
+# rangement final du NAS (2026-11-30) : Factures/<Client>/, à plat, la date de la facture en tête
 def test_rangement_client_puis_annee(cx, tmp_path):
     fid = facture(cx, client(cx), lignes=(("T4 2024", 8130),))
     regles.valider(cx, fid, J, lambda i: ranger(cx, i, tmp_path))
-    assert (tmp_path / "z0ne" / "2026" / "2026-001 — z0ne — T4 2024.pdf").exists()
+    assert (tmp_path / "z0ne" / "2026-11-30 — 2026-001 — z0ne — T4 2024.pdf").exists()
 
 
 def test_migration_du_reglage_de_rangement(tmp_path):
@@ -24,7 +24,7 @@ def test_migration_du_reglage_de_rangement(tmp_path):
     cx = ouvrir(tmp_path / "f.db")
     pre_remplir(cx)
     assert cx.execute("SELECT dossier_rangement FROM association").fetchone()[0] == \
-        "/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées"
+        "/Volumes/Oumami_Records/Comptabilité/Factures"
     assert cx.execute("SELECT count(*) FROM clients WHERE nom = 'À Facettes - ADCEP'").fetchone()[0] == 1
 
 
@@ -35,10 +35,11 @@ def test_migration_d_une_base_deja_remplie(tmp_path):
     cx = ouvrir(chemin)
     cx.execute("DELETE FROM migrations WHERE version >= '004'")
     cx.execute("UPDATE association SET dossier_rangement = '/Volumes/Oumami_Records/Comptabilité/Factures'")
+    cx.execute("UPDATE association SET dossier_rangement = '/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées'")
     cx.execute("INSERT INTO clients(nom) VALUES ('Association À Facettes – ADCEP')")
     cx.close()
     cx = ouvrir(chemin)
-    assert cx.execute("SELECT dossier_rangement FROM association").fetchone()[0].endswith("Factures/Envoyées")
+    assert cx.execute("SELECT dossier_rangement FROM association").fetchone()[0] == "/Volumes/Oumami_Records/Comptabilité/Factures"
     assert cx.execute("SELECT nom FROM clients").fetchone()[0] == "À Facettes - ADCEP"
 
 
