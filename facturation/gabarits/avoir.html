@@ -5,8 +5,8 @@
 {% set f = d.f %}
 <h1>Corriger ou annuler la facture {{ f.numero }}</h1>
 <div class="carte bloc">
-  <p>Une facture validée ne se modifie plus : la loi demande de l'annuler par un <strong>avoir</strong> de {{ (0 - d.totaux.total) | euros }}, qui prend le numéro suivant et se range sur le NAS à côté d'elle.</p>
-  <p><strong>Corriger</strong> crée cet avoir puis ouvre un nouveau brouillon déjà rempli avec les mêmes lignes : tu corriges la coquille et tu valides la nouvelle facture. La facture {{ f.numero }} passe à « Annulée ». C'est <strong>irréversible</strong>.</p>
+  <p>Une facture validée ne se modifie plus. Pour la remplacer, l'app fait une <strong>facture d'annulation</strong> (un « avoir ») du même montant, {{ d.totaux.total | euros }}. Ce n'est ni une pénalité ni un paiement : elle remet simplement le compte à zéro avec {{ d.client.nom }}, et personne ne paie rien de plus.</p>
+  <p><strong>Corriger</strong> fait cette annulation puis t'ouvre un nouveau brouillon avec les mêmes lignes : tu corriges la coquille et tu valides. La facture {{ f.numero }} restera marquée « Annulée » ; on ne peut pas revenir en arrière.</p>
   <div class="pied-form">
     <form method="post"><input type="hidden" name="corriger" value="1"><button class="bouton principal">Corriger la facture {{ f.numero }}</button></form>
     <form method="post"><button class="bouton">Annuler sans la refaire</button></form>

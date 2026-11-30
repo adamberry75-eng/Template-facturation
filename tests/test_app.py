@@ -136,7 +136,7 @@ def test_avoir(app, web):
     cid = client(app.config["CX"])
     fid = _brouillon(web, cid)
     web.post(f"/factures/{fid}/valider")
-    assert "irréversible" in _texte(web.get(f"/factures/{fid}/avoir"))
+    assert "Ce n'est ni une pénalité ni un paiement" in _texte(web.get(f"/factures/{fid}/avoir"))
     r = web.post(f"/factures/{fid}/avoir", follow_redirects=True)
     assert "Avoir 2026-002 créé" in _texte(r)
     assert "Annulée" in _texte(web.get("/"))
