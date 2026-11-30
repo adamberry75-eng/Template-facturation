@@ -40,6 +40,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.before_request
     def prendre_verrou():
+        if request.method == "POST":
+            origine = request.headers.get("Origin") or request.headers.get("Referer") or ""
+            if origine and not origine.startswith(("http://localhost", "http://127.0.0.1")):
+                abort(403)
         verrou.acquire()
 
     @app.teardown_request
@@ -48,6 +52,9 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             verrou.release()
     app.jinja_env.filters["euros"] = afficher_montant
     app.jinja_env.filters["date_fr"] = date_fr
+
+    def facture_ou_404(facture_id: int):
+        return cx.execute("SELECT * FROM factures WHERE id = ?", (facture_id,)).fetchone() or abort(404)
 
     def asso():
         return cx.execute("SELECT * FROM association WHERE id = 1").fetchone()
@@ -115,10 +122,17 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             except ValueError as e:
                 erreurs.append(f"{e} ({nom}).")
         acomptes = [int(a) for a in f.getlist("acomptes")]
+        echeance = f.get("echeance_choisie") or None
+        if echeance:
+            try:
+                date.fromisoformat(echeance)
+            except ValueError:
+                erreurs.append(f"Échéance illisible : « {echeance} ».")
+                echeance = None
         return erreurs, {"client_id": client_id, "sorte": sorte, "lignes": lignes, "saisies": saisies,
                          "acomptes": acomptes,
                          "prestation": f.get("prestation", "").strip() or None,
-                         "echeance_choisie": f.get("echeance_choisie") or None}
+                         "echeance_choisie": echeance, "jeton": f.get("jeton") or uuid.uuid4().hex}
 
     def enregistrer_brouillon(facture_id: int | None, v: dict) -> int:
         cx.execute("BEGIN IMMEDIATE")
@@ -135,7 +149,7 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         if facture_id is None:
             facture_id = cx.execute(
                 "INSERT INTO factures(sorte, client_id, jeton) VALUES (?, ?, ?)",
-                (v["sorte"], v["client_id"], uuid.uuid4().hex)).lastrowid
+                (v["sorte"], v["client_id"], v["jeton"])).lastrowid
         cx.execute("UPDATE factures SET sorte = ?, client_id = ?, rang_acompte = ?, prestation = ?, "
                    "echeance_choisie = ? WHERE id = ? AND statut = 'brouillon'",
                    (v["sorte"], v["client_id"], rang, v["prestation"], v["echeance_choisie"], facture_id))
@@ -174,13 +188,17 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             }
         valeurs = valeurs or {"client_id": request.args.get("client", type=int), "sorte": "facture",
                               "saisies": [], "acomptes": []}
+        jeton = (valeurs or {}).get("jeton") or uuid.uuid4().hex
         return render_template("nouvelle.html", facture_id=facture_id, clients=clients, acomptes=acomptes,
-                               erreurs=erreurs, v=valeurs, delai=asso()["delai_jours"])
+                               erreurs=erreurs, v=valeurs, delai=asso()["delai_jours"], jeton=jeton)
 
     @app.route("/nouvelle", methods=["GET", "POST"])
     def nouvelle():
         if request.method == "GET":
             return ecran_formulaire(None)
+        deja = cx.execute("SELECT id FROM factures WHERE jeton = ?", (request.form.get("jeton", ""),)).fetchone()
+        if deja:  # le même formulaire envoyé deux fois
+            return redirect(url_for("apercu", facture_id=deja["id"]))
         erreurs, v = formulaire(None)
         if erreurs:
             return ecran_formulaire(None, erreurs, v)
@@ -225,6 +243,7 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.get("/factures/<int:facture_id>/apercu")
     def apercu(facture_id):
+        facture_ou_404(facture_id)
         d = facture_complete(cx, facture_id, aujourd_hui())
         manques = regles.champs_manquants(cx, facture_id, aujourd_hui()) if d["f"]["statut"] == "brouillon" else []
         return render_template("apercu.html", d=d, manques=manques, aujourd_hui=aujourd_hui().isoformat(),
@@ -232,6 +251,7 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.get("/factures/<int:facture_id>/facture.html")
     def facture_html(facture_id):
+        facture_ou_404(facture_id)
         return rendre_html(cx, facture_id, aujourd_hui())
 
     @app.post("/factures/<int:facture_id>/valider")
@@ -266,7 +286,16 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.post("/factures/<int:facture_id>/payee")
     def payee(facture_id):
+        facture_ou_404(facture_id)
         quand = request.form.get("paye_le") or aujourd_hui().isoformat()
+        try:
+            date.fromisoformat(quand)
+        except ValueError:
+            flash(f"Date de paiement illisible : « {quand} ».")
+            return redirect(request.referrer or url_for("liste"))
+        if regles.etat(cx, facture_id, aujourd_hui()) not in ("a_payer", "en_retard"):
+            flash("Seule une facture à payer peut être notée payée.")
+            return redirect(request.referrer or url_for("liste"))
         cx.execute("UPDATE factures SET paye_le = ? WHERE id = ? AND statut = 'validee'", (quand, facture_id))
         mettre_a_jour_vault()
         return redirect(request.referrer or url_for("liste"))
@@ -279,6 +308,7 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.route("/factures/<int:facture_id>/avoir", methods=["GET", "POST"])
     def avoir(facture_id):
+        facture_ou_404(facture_id)
         d = facture_complete(cx, facture_id, aujourd_hui())
         if request.method == "GET":
             return render_template("avoir.html", d=d)
@@ -354,7 +384,9 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             return jsonify(ok=False, mot="Un SIREN a 9 chiffres")
         if champ == "siren":
             valeur = valeur.replace(" ", "")
-        cx.execute(f"UPDATE clients SET {champ} = ? WHERE id = ?", (valeur or None, donnees.get("id")))
+        cur = cx.execute(f"UPDATE clients SET {champ} = ? WHERE id = ?", (valeur or None, donnees.get("id")))
+        if cur.rowcount != 1:
+            return jsonify(ok=False, mot="Client introuvable : recharge la page")
         return jsonify(ok=True, mot="Enregistré")
 
     @app.post("/clients")

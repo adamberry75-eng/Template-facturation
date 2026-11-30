@@ -1,4 +1,4 @@
-"""Le rangement sur le NAS : AAAA/<Client>/<numéro> — <Client> — <objet>.pdf, la pièce jointe à côté."""
+"""Le rangement sur le NAS : <Client>/<AAAA>/<numéro> — <Client> — <objet>.pdf, la pièce jointe à côté."""
 import shutil
 import sqlite3
 from pathlib import Path
@@ -13,7 +13,7 @@ def ranger(cx: sqlite3.Connection, facture_id: int, racine: Path) -> Path:
         raise OSError(f"Dossier de rangement introuvable : {racine}")
     f = cx.execute("SELECT * FROM factures WHERE id = ?", (facture_id,)).fetchone()
     client = nom_sur(cx.execute("SELECT nom FROM clients WHERE id = ?", (f["client_id"],)).fetchone()[0])
-    dossier = racine / f["date_facture"][:4] / client
+    dossier = racine / client / f["date_facture"][:4]
     dossier.mkdir(parents=True, exist_ok=True)
     pdf = dossier / f"{f['numero']} — {client} — {nom_sur(objet(cx, facture_id))}.pdf"
     a_ecrire = [pdf]

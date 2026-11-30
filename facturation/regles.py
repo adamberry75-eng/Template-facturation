@@ -46,12 +46,15 @@ def champs_manquants(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date 
     manques = []
     asso = cx.execute("SELECT * FROM association WHERE id = 1").fetchone()
     for champ, nom in (("nom", "nom de l'association"), ("adresse", "adresse de l'association"),
+                       ("code_postal", "code postal de l'association"), ("ville", "ville de l'association"),
                        ("siret", "SIRET de l'association"), ("iban", "IBAN de l'association")):
         if not (asso[champ] or "").strip():
             manques.append(f"Réglages : {nom}")
     c = cx.execute("SELECT * FROM clients WHERE id = ?", (f["client_id"],)).fetchone()
-    if not (c["adresse"] or "").strip():
-        manques.append("adresse du client")
+    for champ, nom in (("adresse", "adresse du client"), ("code_postal", "code postal du client"),
+                       ("ville", "ville du client")):
+        if not (c[champ] or "").strip():
+            manques.append(nom)
     if not ((c["siren"] or "").strip() or (c["rna"] or "").strip()):
         manques.append("SIREN ou RNA du client")
     lignes = cx.execute("SELECT * FROM lignes WHERE facture_id = ?", (facture_id,)).fetchall()
@@ -108,8 +111,13 @@ def annuler_par_avoir(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date
     f = _facture(cx, facture_id)
     if f["statut"] != "validee" or f["sorte"] == "avoir":
         raise ValueError("Seule une facture validée peut être annulée par un avoir")
-    if cx.execute("SELECT 1 FROM factures WHERE avoir_de = ?", (facture_id,)).fetchone():
+    if cx.execute("SELECT 1 FROM factures WHERE avoir_de = ? AND statut = 'validee'", (facture_id,)).fetchone():
         raise ValueError(f"La facture {f['numero']} est déjà annulée")
+    # Un brouillon d'avoir resté d'une coupure ne bloque pas : il est remplacé.
+    for (orphelin,) in cx.execute("SELECT id FROM factures WHERE avoir_de = ? AND statut = 'brouillon'",
+                                  (facture_id,)).fetchall():
+        cx.execute("DELETE FROM lignes WHERE facture_id = ?", (orphelin,))
+        cx.execute("DELETE FROM factures WHERE id = ?", (orphelin,))
     if f["sorte"] == "acompte":
         finale = cx.execute("SELECT g.numero FROM acomptes_deduits d JOIN factures g ON g.id = d.facture_id "
                             "WHERE d.acompte_id = ? AND d.libere = 0", (facture_id,)).fetchone()

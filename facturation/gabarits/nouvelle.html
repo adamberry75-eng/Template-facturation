@@ -6,6 +6,7 @@
 <p class="sous-titre">Le numéro et la date sont posés à la validation, après l'aperçu.</p>
 {% if erreurs %}<div class="erreurs" role="alert"><strong>À corriger avant l'aperçu</strong><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 <form method="post" enctype="multipart/form-data" action="{{ url_for('modifier', facture_id=facture_id) if facture_id else url_for('nouvelle') }}">
+  <input type="hidden" name="jeton" value="{{ jeton }}">
   <div class="carte bloc">
     <div class="grille">
       <div class="champ">

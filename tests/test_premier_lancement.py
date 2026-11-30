@@ -10,7 +10,7 @@ def test_pre_remplir_une_seule_fois(tmp_path):
     a = cx.execute("SELECT * FROM association").fetchone()
     assert (a["nom"], a["siret"], a["rna"], a["mention_tva"]) == ("Oumami Records", "91952345600011", "W942011604", "franchise")
     assert a["iban"] is None
-    assert a["dossier_rangement"] == "/Volumes/Oumami_Records/Comptabilité/Factures"
+    assert a["dossier_rangement"] == "/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées"
     assert a["page_vault"].endswith("Oumami Vault/01-label/finances/factures.md")
     sppf = cx.execute("SELECT siren FROM clients WHERE nom='SPPF'").fetchone()[0]
     assert sppf is None

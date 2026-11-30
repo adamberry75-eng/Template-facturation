@@ -51,7 +51,7 @@ def test_parcours_complet(app, web, tmp_path):
     assert "Aperçu — numéro attribué à la validation" in _texte(web.get(f"/factures/{fid}/facture.html"))
     r = web.post(f"/factures/{fid}/valider", follow_redirects=True)
     assert "Facture 2026-001 validée et rangée" in _texte(r)
-    assert list((tmp_path / "NAS" / "2026" / "z0ne").glob("2026-001*.pdf"))
+    assert list((tmp_path / "NAS" / "z0ne" / "2026").glob("2026-001*.pdf"))
     assert "2026-001" in (tmp_path / "vault" / "factures.md").read_text()
     page = _texte(web.get("/"))
     assert "Reste dû" in page and "81,30" in page

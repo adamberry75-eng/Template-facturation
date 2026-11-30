@@ -50,7 +50,7 @@ Une carte des liens du dépôt vit dans `graphify-out/`, reconstruite seule à c
 L'app de facturation d'Oumami Records (association loi 1901) : redevances, concerts, acomptes, avoirs. Elle tourne sur le Mac d'Adam, seul utilisateur, et s'ouvre en double-cliquant `Facturation.command` (port 5170). Cadrage : `docs/superpowers/specs/2026-11-30-facturation-redevances-design.md`.
 
 - **Données** : base SQLite dans `~/Library/Application Support/Oumami Facturation/`, hors du dépôt ; schéma par migrations dans `facturation/migrations/`.
-- **Rangement** : les PDF sur le NAS (`/Volumes/Oumami_Records/Comptabilité/Factures/AAAA/<Client>/`, joignable par Tailscale) ; une seule page dans le vault, `01-label/finances/factures.md`, réécrite entière par l'app et jamais à la main.
+- **Rangement** : les PDF sur le NAS (`/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées/<Client>/AAAA/`, joignable par Tailscale) ; une seule page dans le vault, `01-label/finances/factures.md`, réécrite entière par l'app et jamais à la main.
 - **Règles qui ne bougent pas** : numéro `AAAA-NNN` sans trou ; une facture validée ne se modifie plus (déclencheurs SQL) ; une erreur se corrige par un avoir ; le numéro de TVA FR87… n'apparaît nulle part tant que les impôts ne l'ont pas confirmé.
 - **Stack** : Python ≥ 3.12 par `uv`, Flask, Jinja2, PDF par Chrome sans fenêtre. Tests : `uv run pytest -q`.
 

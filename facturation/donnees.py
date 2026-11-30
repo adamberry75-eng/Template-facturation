@@ -27,7 +27,7 @@ def nom_sur(texte: str) -> str:
 
 def titre(f: sqlite3.Row) -> str:
     if f["sorte"] == "acompte":
-        return f"Facture d'acompte n° {f['rang_acompte'] or 1}"
+        return f"Facture d'acompte n°\u00a0{f['rang_acompte']}" if f["rang_acompte"] else "Facture d'acompte"
     return "Avoir" if f["sorte"] == "avoir" else "Facture"
 
 

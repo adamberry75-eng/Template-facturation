@@ -53,7 +53,7 @@
       {% endif %}
       <dl>
         <dt>Date de la facture</dt><dd>{{ f.date_facture | date_fr if f.date_facture else "à la validation" }}</dd>
-        <dt>Date d'échéance</dt><dd>{{ f.echeance | date_fr if f.echeance else (f.echeance_choisie | date_fr if f.echeance_choisie else "selon le délai") }}</dd>
+        {% if f.sorte != "avoir" %}<dt>Date d'échéance</dt><dd>{{ f.echeance | date_fr if f.echeance else (f.echeance_choisie | date_fr if f.echeance_choisie else "selon le délai") }}</dd>{% endif %}
       </dl>
     </div>
   </div>

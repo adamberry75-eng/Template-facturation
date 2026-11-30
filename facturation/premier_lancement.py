@@ -11,7 +11,7 @@ ASSOCIATION = {
     "nom": "Oumami Records", "adresse": "21 rue de la Santé", "code_postal": "94120",
     "ville": "Fontenay-sous-Bois", "siret": "91952345600011", "siren": "919523456", "naf": "9001Z",
     "rna": "W942011604", "mention_tva": "franchise",
-    "dossier_rangement": "/Volumes/Oumami_Records/Comptabilité/Factures",
+    "dossier_rangement": "/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées",
     "page_vault": str(VAULT / "01-label/finances/factures.md"),
 }
 
@@ -21,7 +21,7 @@ CLIENTS = [
     ("Diggers Factory", "10 boulevard Arago", "75013", "Paris", "813648714"),
     ("SPPF", "63 boulevard Haussmann", "75008", "Paris", None),
     ("Purple Jungle Production", "81 rue David d'Angers", "49130", "Les Ponts-de-Cé", "885003673"),
-    ("Association À Facettes – ADCEP", "21 rue de La Villette", "75019", "Paris", "331552034"),
+    ("À Facettes - ADCEP", "21 rue de La Villette", "75019", "Paris", "331552034"),
     ("Persona Grata", "15 rue des Halles", "75001", "Paris", "898048129"),
 ]
 
