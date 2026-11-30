@@ -141,6 +141,24 @@ def annuler_par_avoir(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date
     return numero
 
 
+def corriger(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date,
+             apres: Callable[[int], None]) -> tuple[str, int]:
+    """Annule la facture par un avoir et ouvre un brouillon neuf qui reprend ses lignes et ses acomptes."""
+    f = _facture(cx, facture_id)
+    deduits = [r[0] for r in cx.execute(
+        "SELECT acompte_id FROM acomptes_deduits WHERE facture_id = ? AND libere = 0", (facture_id,))]
+    numero_avoir = annuler_par_avoir(cx, facture_id, aujourd_hui, apres)
+    cur = cx.execute("INSERT INTO factures(sorte, client_id, prestation, jeton) VALUES (?, ?, ?, ?)",
+                     (f["sorte"], f["client_id"], f["prestation"], uuid.uuid4().hex))
+    neuf = cur.lastrowid
+    cx.execute("INSERT INTO lignes(facture_id, libelle, date_prestation, montant_centimes) "
+               "SELECT ?, libelle, date_prestation, montant_centimes FROM lignes WHERE facture_id = ? ORDER BY id",
+               (neuf, facture_id))
+    if deduits:
+        deduire_acomptes(cx, neuf, deduits)
+    return numero_avoir, neuf
+
+
 def deduire_acomptes(cx: sqlite3.Connection, facture_id: int, acompte_ids: list[int]) -> None:
     f = _facture(cx, facture_id)
     for aid in acompte_ids:

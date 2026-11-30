@@ -316,7 +316,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         if request.method == "GET":
             return render_template("avoir.html", d=d)
         try:
-            numero = regles.annuler_par_avoir(cx, facture_id, aujourd_hui(), ranger_puis_vault)
+            if request.form.get("corriger"):
+                numero, neuf = regles.corriger(cx, facture_id, aujourd_hui(), ranger_puis_vault)
+            else:
+                numero, neuf = regles.annuler_par_avoir(cx, facture_id, aujourd_hui(), ranger_puis_vault), None
         except PdfImpossible:
             flash("Le PDF de l'avoir n'a pas pu être fabriqué : l'avoir n'est pas créé. Réessaie.")
             return redirect(url_for("avoir", facture_id=facture_id))
@@ -327,6 +330,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             flash(str(e))
             return redirect(url_for("liste"))
         mettre_a_jour_vault()
+        if neuf:
+            flash(f"Avoir {numero} créé : la facture {d['f']['numero']} est annulée. "
+                  "Corrige ce brouillon, puis valide-le.")
+            return redirect(url_for("modifier", facture_id=neuf))
         flash(f"Avoir {numero} créé : la facture {d['f']['numero']} est annulée.")
         return redirect(url_for("liste"))
 

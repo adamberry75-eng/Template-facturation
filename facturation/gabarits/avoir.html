@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block titre %}Annuler une facture{% endblock %}
+{% block titre %}Corriger ou annuler une facture{% endblock %}
 {% block action %}{% endblock %}
 {% block contenu %}
 {% set f = d.f %}
-<h1>Annuler la facture {{ f.numero }}</h1>
+<h1>Corriger ou annuler la facture {{ f.numero }}</h1>
 <div class="carte bloc">
-  <p>Un <strong>avoir</strong> de {{ (0 - d.totaux.total) | euros }} sera créé pour {{ d.client.nom }}, avec le numéro suivant de la série, et rangé sur le NAS à côté de la facture.</p>
-  <p>La facture {{ f.numero }} passera à « Annulée » et sortira du reste dû. C'est <strong>irréversible</strong> : pour facturer de nouveau, tu feras une nouvelle facture juste.</p>
+  <p>Une facture validée ne se modifie plus : la loi demande de l'annuler par un <strong>avoir</strong> de {{ (0 - d.totaux.total) | euros }}, qui prend le numéro suivant et se range sur le NAS à côté d'elle.</p>
+  <p><strong>Corriger</strong> crée cet avoir puis ouvre un nouveau brouillon déjà rempli avec les mêmes lignes : tu corriges la coquille et tu valides la nouvelle facture. La facture {{ f.numero }} passe à « Annulée ». C'est <strong>irréversible</strong>.</p>
   <div class="pied-form">
-    <form method="post"><button class="bouton principal">Créer l'avoir et annuler {{ f.numero }}</button></form>
-    <a class="bouton discret" href="{{ url_for('liste') }}">Garder la facture</a>
+    <form method="post"><input type="hidden" name="corriger" value="1"><button class="bouton principal">Corriger la facture {{ f.numero }}</button></form>
+    <form method="post"><button class="bouton">Annuler sans la refaire</button></form>
+    <a class="bouton discret" href="{{ url_for('apercu', facture_id=f.id) }}">Garder la facture</a>
   </div>
 </div>
 {% endblock %}

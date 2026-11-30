@@ -1,10 +1,12 @@
-"""Le rangement sur le NAS : <Client>/<AAAA-MM-JJ> — <numéro> — <Client> — <objet>.pdf, la pièce jointe à côté."""
+"""Le rangement sur le NAS : <Client>/<AAAA-MM-JJ> — Facture <numéro> — <Client>.pdf, la pièce jointe à côté."""
 import shutil
 import sqlite3
 from pathlib import Path
 
-from facturation.donnees import nom_sur, objet
+from facturation.donnees import nom_sur
 from facturation.pdf import imprimer_pdf, rendre_html
+
+SORTES = {"facture": "Facture", "acompte": "Facture d'acompte", "avoir": "Avoir"}
 
 
 def ranger(cx: sqlite3.Connection, facture_id: int, racine: Path) -> Path:
@@ -15,8 +17,8 @@ def ranger(cx: sqlite3.Connection, facture_id: int, racine: Path) -> Path:
     client = nom_sur(cx.execute("SELECT nom FROM clients WHERE id = ?", (f["client_id"],)).fetchone()[0])
     dossier = racine / client
     dossier.mkdir(parents=True, exist_ok=True)
-    tete = f"{f['date_facture']} — {f['numero']}"
-    pdf = dossier / f"{tete} — {client} — {nom_sur(objet(cx, facture_id))}.pdf"
+    tete = f"{f['date_facture']} — {SORTES[f['sorte']]} {f['numero']}"
+    pdf = dossier / f"{tete} — {client}.pdf"
     a_ecrire = [pdf]
     piece = Path(f["piece_chemin"]) if f["piece_chemin"] else None
     if piece:

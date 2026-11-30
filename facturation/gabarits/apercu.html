@@ -37,7 +37,7 @@
       <form method="post" action="{{ url_for('non_payee', facture_id=f.id) }}"><button class="bouton discret">Annuler le paiement</button></form>
     {% endif %}
     {% if d.etat in ('a_payer', 'en_retard', 'payee') %}
-      <a class="bouton discret" href="{{ url_for('avoir', facture_id=f.id) }}">Annuler la facture par un avoir…</a>
+      <a class="bouton discret" href="{{ url_for('avoir', facture_id=f.id) }}">Corriger ou annuler…</a>
     {% endif %}
   </div>
   {% if f.pdf_chemin %}<p class="aide" style="margin:12px 0 0">Rangée sur le NAS : {{ f.pdf_chemin }}</p>{% endif %}

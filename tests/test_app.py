@@ -51,7 +51,7 @@ def test_parcours_complet(app, web, tmp_path):
     assert "Aperçu — numéro attribué à la validation" in _texte(web.get(f"/factures/{fid}/facture.html"))
     r = web.post(f"/factures/{fid}/valider", follow_redirects=True)
     assert "Facture 2026-001 validée et rangée" in _texte(r)
-    assert list((tmp_path / "NAS" / "z0ne").glob("2026-11-30 — 2026-001*.pdf"))
+    assert list((tmp_path / "NAS" / "z0ne").glob("2026-11-30 — Facture 2026-001 — z0ne.pdf"))
     assert "2026-001" in (tmp_path / "vault" / "factures.md").read_text()
     page = _texte(web.get("/"))
     assert "Reste dû" in page and "81,30" in page
@@ -181,3 +181,17 @@ def test_erreur_garde_les_lignes(app, web):
     page = _texte(r)
     assert "Montant manquant (ligne « T3 2026 »)" in page
     assert 'value="T3 2026"' in page and 'value="71,39"' in page
+
+
+def test_corriger_ouvre_un_brouillon_rempli(app, web):
+    cid = client(app.config["CX"])
+    fid = _brouillon(web, cid, montant="81,30")
+    web.post(f"/factures/{fid}/valider")
+    assert "Corriger" in _texte(web.get(f"/factures/{fid}/apercu"))
+    page = _texte(web.get(f"/factures/{fid}/avoir"))
+    assert "Corriger la facture" in page and "Annuler sans la refaire" in page
+    r = web.post(f"/factures/{fid}/avoir", data={"corriger": "1"})
+    neuf = int(r.headers["Location"].split("/")[2])
+    assert r.headers["Location"].endswith(f"/factures/{neuf}/modifier")
+    page = _texte(web.get(r.headers["Location"]))
+    assert "81,30" in page and "Avoir 2026-002 créé" in page

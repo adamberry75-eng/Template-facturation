@@ -155,3 +155,29 @@ def test_reglages_incomplets(cx):
     cx.execute("UPDATE association SET siret=NULL WHERE id=1")
     fid = facture(cx, client(cx))
     assert "Réglages : SIRET de l'association" in regles.champs_manquants(cx, fid)
+
+
+def test_corriger_cree_l_avoir_et_un_brouillon_rempli(cx):
+    cid = client(cx)
+    fid = facture(cx, cid, lignes=(("Redevance T1 2026", 2299), ("Redevance T2 2026", 7139)))
+    cx.execute("UPDATE lignes SET date_prestation='2026-03-31' WHERE facture_id=? AND libelle='Redevance T1 2026'", (fid,))
+    regles.valider(cx, fid, J, rien)
+    numero_avoir, neuf = regles.corriger(cx, fid, J, rien)
+    assert numero_avoir == "2026-002"
+    assert regles.etat(cx, fid, J) == "annulee"
+    f = cx.execute("SELECT * FROM factures WHERE id=?", (neuf,)).fetchone()
+    assert (f["statut"], f["sorte"], f["client_id"], f["numero"]) == ("brouillon", "facture", cid, None)
+    lignes = [tuple(l) for l in cx.execute(
+        "SELECT libelle, date_prestation, montant_centimes FROM lignes WHERE facture_id=? ORDER BY id", (neuf,))]
+    assert lignes == [("Redevance T1 2026", "2026-03-31", 2299), ("Redevance T2 2026", None, 7139)]
+
+
+def test_corriger_reprend_les_acomptes_deduits(cx):
+    cid = client(cx)
+    a = facture(cx, cid, lignes=(("Acompte", 40600),), sorte="acompte", prestation="Concert")
+    regles.valider(cx, a, J, rien)
+    fin = facture(cx, cid, lignes=(("Concert", 101200),))
+    regles.deduire_acomptes(cx, fin, [a])
+    regles.valider(cx, fin, J, rien)
+    _, neuf = regles.corriger(cx, fin, J, rien)
+    assert regles.totaux(cx, neuf)["a_payer"] == 101200 - 40600
