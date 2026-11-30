@@ -11,7 +11,7 @@
 <body>
 <div class="cadre">
   <header class="barre">
-    <img class="logo" src="{{ url_for('static', filename='logo-oumami-clair.png') }}" alt="{{ asso.nom or 'Oumami Records' }}">
+    <img class="logo" src="{{ url_for('static', filename='logo-oumami-texte.png') }}" alt="{{ asso.nom or 'Oumami Records' }}">
     <nav aria-label="Sections">
       {% set ici = request.endpoint %}
       <a href="{{ url_for('liste') }}" {% if ici in ('liste', 'apercu', 'nouvelle', 'modifier', 'avoir') %}aria-current="page"{% endif %}>Factures</a>

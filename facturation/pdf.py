@@ -12,7 +12,7 @@ from facturation.donnees import date_fr, facture_complete
 from facturation.montants import afficher_montant
 
 LOGO = "data:image/png;base64," + base64.b64encode(
-    (Path(__file__).parent / "static" / "logo-oumami-clair.png").read_bytes()).decode()
+    (Path(__file__).parent / "static" / "logo-oumami-texte.png").read_bytes()).decode()
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 GABARITS = Path(__file__).parent / "gabarits"
@@ -20,6 +20,17 @@ GABARITS = Path(__file__).parent / "gabarits"
 _env = Environment(loader=FileSystemLoader(GABARITS), autoescape=select_autoescape(["html"]))
 _env.filters["euros"] = afficher_montant
 _env.filters["date_fr"] = date_fr
+
+
+def en_groupes(numero):
+    """SIREN « 919 523 456 », SIRET « 919 523 456 00011 », comme sur la planche validée."""
+    chiffres = (numero or "").replace(" ", "")
+    if not chiffres.isdigit() or len(chiffres) not in (9, 14):
+        return numero or ""
+    return " ".join([chiffres[0:3], chiffres[3:6], chiffres[6:9]] + ([chiffres[9:]] if len(chiffres) == 14 else []))
+
+
+_env.filters["groupes"] = en_groupes
 
 
 def rendre_html(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date | None = None) -> str:

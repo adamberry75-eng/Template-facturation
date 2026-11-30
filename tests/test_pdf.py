@@ -17,7 +17,7 @@ def _z0ne(cx):
 
 def test_rendre_html(cx):
     html = unescape(rendre_html(cx, _z0ne(cx)))
-    for attendu in ("2026-001", "162,89", "SIREN", "123456789", regles.MENTIONS_TVA["franchise"],
+    for attendu in ("2026-001", "162,89", "SIREN", "123 456 789", regles.MENTIONS_TVA["franchise"],
                     "trois fois le taux d'intérêt légal", "FR76 0000", "W942011604", "Prestation de services"):
         assert attendu in html, attendu
     assert "FR87" not in html
@@ -62,3 +62,11 @@ def test_huit_lignes_tiennent_sur_une_page(tmp_path, cx):
     sortie = tmp_path / "f.pdf"
     imprimer_pdf(rendre_html(cx, fid), sortie)
     assert len(re.findall(rb"/Type\s*/Page[^s]", sortie.read_bytes())) == 1
+
+
+def test_rendre_html_comme_la_planche(cx):
+    html = unescape(rendre_html(cx, _z0ne(cx)))
+    assert "SIRET 919 523 456 00011" in html
+    assert "SIREN 123 456 789" in html
+    assert ("En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal "
+            "et indemnité forfaitaire de 40\u00a0€ pour frais de recouvrement") in html

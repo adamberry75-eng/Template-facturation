@@ -13,7 +13,7 @@
   .page { width: 210mm; min-height: 296mm; padding: 36px; display: flex; flex-direction: column; gap: 16px; margin: 0 auto; }
   .barre { height: 52px; flex-shrink: 0; background: #452c26; border-radius: 26px; padding: 0 44px;
            display: flex; align-items: center; justify-content: space-between; }
-  .barre img { height: 40px; width: auto; display: block; }
+  .barre img { height: 24px; width: auto; display: block; }
   .barre span { color: #eadfd2; }
   .carte { flex-grow: 1; background: #ffffff; border-radius: 20px; padding: 40px 44px;
            box-shadow: 0 1px 2px rgb(69 44 38 / .06), 0 6px 16px rgb(69 44 38 / .06);
@@ -75,13 +75,13 @@
         <div class="intitule">Émetteur</div>
         <div class="fort">{{ asso.nom or "" }}</div>
         <div>{{ asso.adresse or "" }}<br>{{ asso.code_postal or "" }} {{ asso.ville or "" }}</div>
-        <div class="gris">SIRET {{ asso.siret or "" }}<br>RNA {{ asso.rna or "" }}</div>
+        <div class="gris">SIRET {{ asso.siret | groupes }}<br>RNA {{ asso.rna or "" }}</div>
       </div>
       <div>
         <div class="intitule">Facturé à</div>
         <div class="fort">{{ client.nom }}</div>
         <div>{{ client.adresse or "" }}<br>{{ client.code_postal or "" }} {{ client.ville or "" }}</div>
-        <div class="gris">{% if client.siren %}SIREN {{ client.siren }}{% else %}RNA {{ client.rna or "" }}{% endif %}</div>
+        <div class="gris">{% if client.siren %}SIREN {{ client.siren | groupes }}{% else %}RNA {{ client.rna or "" }}{% endif %}</div>
       </div>
     </div>
 

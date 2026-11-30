@@ -16,7 +16,7 @@ a:hover { color: var(--second); }
 /* La barre brune */
 .barre { min-height: 52px; background: var(--encre); border-radius: 26px; padding: 6px 8px 6px 24px;
          display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.barre .logo { height: 32px; width: auto; display: block; }
+.barre .logo { height: 24px; width: auto; display: block; }
 .barre nav { display: flex; gap: 4px; }
 .barre nav a { color: var(--sur-brun); border-radius: 999px; padding: 8px 14px; text-decoration: none;
                transition: background-color 140ms ease-out; }

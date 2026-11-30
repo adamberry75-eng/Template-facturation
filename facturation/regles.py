@@ -14,8 +14,8 @@ MENTIONS_TVA = {
 }
 
 MENTIONS_PAIEMENT = (
-    "En cas de retard de paiement, des pénalités sont dues au taux de trois fois le taux d'intérêt légal, "
-    "ainsi qu'une indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce). "
+    "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal "
+    "et indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce). "
     "Pas d'escompte pour paiement anticipé."
 )
 
