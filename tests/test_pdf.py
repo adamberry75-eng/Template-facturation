@@ -54,8 +54,10 @@ def test_imprimer_pdf(tmp_path, cx):
 def test_huit_lignes_tiennent_sur_une_page(tmp_path, cx):
     import re
     cx.execute("UPDATE association SET contact='thomas@oumamirecords.com', telephone='06 30 04 88 12'")
-    lignes = tuple((f"Redevance Septembre 2025 — exploitation EP Episode {i}", 7000 + i) for i in range(8))
-    fid = facture(cx, client(cx), lignes=lignes, sorte="acompte", rang_acompte=1, prestation="Concert")
+    # Le cas réel le plus long : Diggers Factory, huit mois de redevances (allure E, validée le 2026-11-30).
+    mois = ("mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+    lignes = tuple((f"Redevance {m} 2025", 7000) for m in mois)
+    fid = facture(cx, client(cx), lignes=lignes)
     regles.valider(cx, fid, J, rien)
     sortie = tmp_path / "f.pdf"
     imprimer_pdf(rendre_html(cx, fid), sortie)

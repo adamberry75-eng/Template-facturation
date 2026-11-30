@@ -120,7 +120,7 @@ def test_avoir_sans_echeance_et_acompte_sans_numero_d_ordre_en_brouillon(cx):
     regles.valider(cx, fid, J, rien)
     regles.annuler_par_avoir(cx, fid, J, rien)
     avoir = cx.execute("SELECT id FROM factures WHERE sorte='avoir'").fetchone()[0]
-    assert "Date d'échéance" not in unescape(rendre_html(cx, avoir))
+    assert "Échéance" not in unescape(rendre_html(cx, avoir))
     a = facture(cx, cid, sorte="acompte", prestation="Concert")
     html = unescape(rendre_html(cx, a))
     assert "Facture d'acompte" in html and "n° 1" not in html

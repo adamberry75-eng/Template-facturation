@@ -3,118 +3,122 @@
 <head>
 <meta charset="utf-8">
 <title>{{ titre }} {{ f.numero or "" }}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=block">
+<!-- Allure E, validée par Adam le 2026-11-30 (« La E ») : une grille de deux colonnes (32 px) où tout s'aligne. -->
 <style>
-  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #111; line-height: 1.4; }
-  .tete { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9mm; }
-  .marque { font-size: 20pt; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-  .titre { text-align: right; }
-  .titre h1 { margin: 0 0 2mm; font-size: 16pt; font-weight: 700; }
-  .titre .numero { font-size: 11pt; font-weight: 600; }
-  .titre dl { margin: 3mm 0 0; display: grid; grid-template-columns: auto auto; gap: 0.5mm 4mm; justify-content: end; }
-  .titre dt { color: #555; }
-  .titre dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .apercu { color: #a00; font-weight: 600; }
-  .parties { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 7mm; }
-  .parties > div { width: 48%; }
-  .etiquette { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #555; margin-bottom: 1.5mm; }
-  .client { border: 0.6pt solid #111; padding: 3mm 4mm; }
-  .nom { font-weight: 700; }
-  .ids { margin-top: 2mm; color: #333; }
-  .nature { margin-bottom: 4mm; }
-  table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #555;
-       border-bottom: 0.6pt solid #111; padding: 0 0 1.5mm; font-weight: 600; }
-  td { padding: 1.6mm 0; border-bottom: 0.3pt solid #ccc; vertical-align: top; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .date { width: 24mm; white-space: nowrap; }
-  .montant { width: 32mm; }
-  .totaux { margin: 5mm 0 0 auto; width: 80mm; }
-  .totaux td { border: none; padding: 1mm 0; }
-  .totaux .final td { border-top: 0.6pt solid #111; padding-top: 2mm; font-weight: 700; font-size: 11pt; }
-  .mention-tva { margin-top: 3mm; text-align: right; color: #333; }
-  .pied { margin-top: 7mm; display: flex; gap: 10mm; align-items: flex-start; }
-  .banque { border: 0.6pt solid #111; padding: 3mm 4mm; min-width: 80mm; }
-  .banque div { font-variant-numeric: tabular-nums; }
-  @media screen { body { padding: 18mm 16mm; max-width: 210mm; margin: 0 auto; } }
-  .legal { margin-top: 5mm; font-size: 7.5pt; color: #555; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; background: #f0e6de; }
+  body { font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; color: #452c26; font-size: 13px; line-height: 1.5; }
+  .page { width: 210mm; min-height: 296mm; padding: 36px; display: flex; flex-direction: column; gap: 16px; margin: 0 auto; }
+  .barre { height: 52px; flex-shrink: 0; background: #452c26; border-radius: 26px; padding: 0 44px;
+           display: flex; align-items: center; justify-content: space-between; }
+  .barre img { height: 40px; width: auto; display: block; }
+  .barre span { color: #eadfd2; }
+  .carte { flex-grow: 1; background: #ffffff; border-radius: 20px; padding: 40px 44px;
+           box-shadow: 0 1px 2px rgb(69 44 38 / .06), 0 6px 16px rgb(69 44 38 / .06);
+           display: flex; flex-direction: column; gap: 36px; }
+  .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .gris { color: #6d5849; }
+  .intitule { font-size: 12px; color: #6d5849; margin-bottom: 8px; }
+  .fort { font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+  .numero { margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .apercu { color: #a3271b; font-weight: 600; }
+  .dates { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; font-variant-numeric: tabular-nums; }
+  .dates :nth-child(even) { text-align: right; }
+  .ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+  .ligne.entete { padding-bottom: 8px; border-bottom: 1.5px solid #452c26; font-size: 12px; color: #6d5849; }
+  .ligne.article { padding: 12px 0; border-bottom: 1px solid #eadfd2; font-size: 14px; }
+  .serre { gap: 20px; padding-top: 32px; padding-bottom: 32px; }
+  .serre .ligne.article { padding: 6px 0; }
+  .ligne.article .quand { color: #6d5849; font-size: 12px; margin-left: 8px; }
+  .totaux { margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .totaux .t { display: flex; justify-content: space-between; padding: 4px 0; }
+  .totaux .du { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 12px;
+                border-top: 3px solid #452c26; }
+  .totaux .du span:last-child { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+  .mention-tva { margin-top: 6px; color: #6d5849; font-size: 12px; text-align: right; }
+  .pied { margin-top: auto; padding-top: 20px; border-top: 1px solid #eadfd2; row-gap: 20px; }
+  .legal { grid-column: 1 / -1; font-size: 11px; line-height: 1.5; color: #6d5849; }
 </style>
 </head>
 <body>
-  <div class="tete">
-    <div class="marque">{{ asso.nom or "" }}</div>
-    <div class="titre">
-      <h1>{{ titre }}</h1>
-      {% if f.numero %}
-        <div class="numero">N°&nbsp;{{ f.numero }}</div>
-      {% else %}
-        <div class="numero apercu">Aperçu — numéro attribué à la validation</div>
-      {% endif %}
-      <dl>
-        <dt>Date de la facture</dt><dd>{{ f.date_facture | date_fr if f.date_facture else "à la validation" }}</dd>
-        {% if f.sorte != "avoir" %}<dt>Date d'échéance</dt><dd>{{ f.echeance | date_fr if f.echeance else (f.echeance_choisie | date_fr if f.echeance_choisie else "selon le délai") }}</dd>{% endif %}
-      </dl>
-    </div>
+<div class="page">
+  <div class="barre">
+    <img src="{{ logo }}" alt="{{ asso.nom or 'Oumami Records' }}">
+    <span>{{ asso.nom or "" }} · association loi 1901</span>
   </div>
+  <div class="carte{% if lignes | length > 5 %} serre{% endif %}">
 
-  <div class="parties">
-    <div>
-      <div class="etiquette">Émetteur</div>
-      <div class="nom">{{ asso.nom or "" }}</div>
-      <div>{{ asso.adresse or "" }}</div>
-      <div>{{ asso.code_postal or "" }} {{ asso.ville or "" }}</div>
-      <div class="ids">
-        SIRET&nbsp;: {{ asso.siret or "" }}<br>
-        RNA&nbsp;: {{ asso.rna or "" }}{% if asso.naf %} · NAF&nbsp;: {{ asso.naf }}{% endif %}<br>
-        {% if asso.contact %}{{ asso.contact }}{% endif %}{% if asso.telephone %} · {{ asso.telephone }}{% endif %}
+    <div class="grille" style="align-items: end;">
+      <div>
+        <h1>{{ titre }}</h1>
+        {% if f.numero %}
+          <div class="numero">N°&nbsp;{{ f.numero }}</div>
+        {% else %}
+          <div class="numero apercu">Aperçu — numéro attribué à la validation</div>
+        {% endif %}
+      </div>
+      <div class="dates">
+        <span class="gris">Date d'émission</span><span>{{ f.date_facture | date_fr if f.date_facture else "à la validation" }}</span>
+        {% if f.sorte != "avoir" %}
+          <span class="gris">Échéance</span><span class="fort">{{ f.echeance | date_fr if f.echeance else (f.echeance_choisie | date_fr if f.echeance_choisie else "selon le délai") }}</span>
+        {% endif %}
       </div>
     </div>
-    <div>
-      <div class="etiquette">Client</div>
-      <div class="client">
-        <div class="nom">{{ client.nom }}</div>
-        <div>{{ client.adresse or "" }}</div>
-        <div>{{ client.code_postal or "" }} {{ client.ville or "" }}</div>
-        <div class="ids">{% if client.siren %}SIREN&nbsp;: {{ client.siren }}{% else %}RNA&nbsp;: {{ client.rna or "" }}{% endif %}</div>
+
+    <div class="grille">
+      <div>
+        <div class="intitule">Émetteur</div>
+        <div class="fort">{{ asso.nom or "" }}</div>
+        <div>{{ asso.adresse or "" }}<br>{{ asso.code_postal or "" }} {{ asso.ville or "" }}</div>
+        <div class="gris">SIRET {{ asso.siret or "" }}<br>RNA {{ asso.rna or "" }}</div>
+      </div>
+      <div>
+        <div class="intitule">Facturé à</div>
+        <div class="fort">{{ client.nom }}</div>
+        <div>{{ client.adresse or "" }}<br>{{ client.code_postal or "" }} {{ client.ville or "" }}</div>
+        <div class="gris">{% if client.siren %}SIREN {{ client.siren }}{% else %}RNA {{ client.rna or "" }}{% endif %}</div>
       </div>
     </div>
-  </div>
 
-  <div class="nature">
-    Nature de l'opération&nbsp;: Prestation de services.
-    {% if f.sorte == "acompte" and f.prestation %}<br>Acompte sur&nbsp;: {{ f.prestation }}.{% endif %}
-    {% if origine %}<br>Avoir annulant la facture n°&nbsp;{{ origine.numero }} du {{ origine.date_facture | date_fr }}.{% endif %}
-  </div>
-
-  <table>
-    <thead><tr><th>Description</th><th class="date">Date</th><th class="num montant">Montant</th></tr></thead>
-    <tbody>
+    <div>
+      {% if f.sorte == "acompte" and f.prestation %}<div class="gris" style="margin-bottom: 12px;">Acompte sur : {{ f.prestation }}</div>{% endif %}
+      {% if origine %}<div class="gris" style="margin-bottom: 12px;">Avoir annulant la facture n°&nbsp;{{ origine.numero }} du {{ origine.date_facture | date_fr }}</div>{% endif %}
+      <div class="ligne entete"><span>Prestation de services</span><span>Montant</span></div>
       {% for l in lignes %}
-        <tr><td>{{ l.libelle }}</td><td class="date">{{ l.date_prestation | date_fr }}</td><td class="num">{{ l.montant_centimes | euros }}</td></tr>
+        <div class="ligne article"><span>{{ l.libelle }}{% if l.date_prestation %}<span class="quand">{{ l.date_prestation | date_fr }}</span>{% endif %}</span><span class="num">{{ l.montant_centimes | euros }}</span></div>
       {% endfor %}
-    </tbody>
-  </table>
+      <div class="grille">
+        <div></div>
+        <div class="totaux">
+          <div class="t"><span>Total</span><span>{{ totaux.total | euros }}</span></div>
+          <div class="t gris"><span>TVA</span><span>{{ 0 | euros }}</span></div>
+          {% for a in totaux.acomptes %}
+            <div class="t gris"><span>Acompte {{ a.numero }} du {{ a.date | date_fr }}</span><span>{{ (0 - a.montant) | euros }}</span></div>
+          {% endfor %}
+          <div class="du"><span class="fort">{% if f.sorte == "avoir" %}Montant de l'avoir{% else %}Montant dû{% endif %}</span><span>{{ totaux.a_payer | euros }}</span></div>
+          <div class="mention-tva">{{ mention_tva }}</div>
+        </div>
+      </div>
+    </div>
 
-  <table class="totaux">
-    <tr><td>Total</td><td class="num">{{ totaux.total | euros }}</td></tr>
-    <tr><td>TVA</td><td class="num">{{ 0 | euros }}</td></tr>
-    {% for a in totaux.acomptes %}
-      <tr><td>Acompte {{ a.numero }} du {{ a.date | date_fr }}</td><td class="num">{{ (0 - a.montant) | euros }}</td></tr>
-    {% endfor %}
-    <tr class="final"><td>{% if f.sorte == "avoir" %}Montant de l'avoir{% else %}Montant à payer{% endif %}</td><td class="num">{{ totaux.a_payer | euros }}</td></tr>
-  </table>
-  <div class="mention-tva">{{ mention_tva }}</div>
-
-  <div class="pied">
-    <div class="banque">
-      <div class="etiquette">Règlement par virement</div>
-      <div class="nom">{{ asso.nom or "" }}</div>
-      <div>IBAN&nbsp;: {{ asso.iban or "" }}</div>
-      <div>BIC&nbsp;: {{ asso.bic or "" }}</div>
+    <div class="grille pied">
+      <div>
+        <div class="intitule">Paiement par virement</div>
+        <div class="num">IBAN {{ asso.iban or "" }}<br>BIC {{ asso.bic or "" }}</div>
+      </div>
+      <div>
+        {% if asso.contact or asso.telephone %}
+          <div class="intitule">Contact</div>
+          <div>{{ asso.contact or "" }}{% if asso.contact and asso.telephone %}<br>{% endif %}{{ asso.telephone or "" }}</div>
+        {% endif %}
+      </div>
+      <div class="legal">{{ mentions_paiement }}</div>
     </div>
   </div>
-
-  <div class="legal">{{ mentions_paiement }}</div>
+</div>
 </body>
 </html>
