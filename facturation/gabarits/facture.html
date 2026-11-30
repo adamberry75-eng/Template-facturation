@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ titre }} {{ f.numero or "" }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #111; line-height: 1.4; }
+  .tete { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9mm; }
+  .marque { font-size: 20pt; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+  .titre { text-align: right; }
+  .titre h1 { margin: 0 0 2mm; font-size: 16pt; font-weight: 700; }
+  .titre .numero { font-size: 11pt; font-weight: 600; }
+  .titre dl { margin: 3mm 0 0; display: grid; grid-template-columns: auto auto; gap: 0.5mm 4mm; justify-content: end; }
+  .titre dt { color: #555; }
+  .titre dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .apercu { color: #a00; font-weight: 600; }
+  .parties { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 7mm; }
+  .parties > div { width: 48%; }
+  .etiquette { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #555; margin-bottom: 1.5mm; }
+  .client { border: 0.6pt solid #111; padding: 3mm 4mm; }
+  .nom { font-weight: 700; }
+  .ids { margin-top: 2mm; color: #333; }
+  .nature { margin-bottom: 4mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #555;
+       border-bottom: 0.6pt solid #111; padding: 0 0 1.5mm; font-weight: 600; }
+  td { padding: 1.6mm 0; border-bottom: 0.3pt solid #ccc; vertical-align: top; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .date { width: 24mm; white-space: nowrap; }
+  .montant { width: 32mm; }
+  .totaux { margin: 5mm 0 0 auto; width: 80mm; }
+  .totaux td { border: none; padding: 1mm 0; }
+  .totaux .final td { border-top: 0.6pt solid #111; padding-top: 2mm; font-weight: 700; font-size: 11pt; }
+  .mention-tva { margin-top: 3mm; text-align: right; color: #333; }
+  .pied { margin-top: 7mm; display: flex; gap: 10mm; align-items: flex-start; }
+  .banque { border: 0.6pt solid #111; padding: 3mm 4mm; min-width: 80mm; }
+  .banque div { font-variant-numeric: tabular-nums; }
+  .legal { margin-top: 5mm; font-size: 7.5pt; color: #555; }
+</style>
+</head>
+<body>
+  <div class="tete">
+    <div class="marque">{{ asso.nom or "" }}</div>
+    <div class="titre">
+      <h1>{{ titre }}</h1>
+      {% if f.numero %}
+        <div class="numero">N°&nbsp;{{ f.numero }}</div>
+      {% else %}
+        <div class="numero apercu">Aperçu — numéro attribué à la validation</div>
+      {% endif %}
+      <dl>
+        <dt>Date de la facture</dt><dd>{{ f.date_facture | date_fr if f.date_facture else "à la validation" }}</dd>
+        <dt>Date d'échéance</dt><dd>{{ f.echeance | date_fr if f.echeance else (f.echeance_choisie | date_fr if f.echeance_choisie else "selon le délai") }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="parties">
+    <div>
+      <div class="etiquette">Émetteur</div>
+      <div class="nom">{{ asso.nom or "" }}</div>
+      <div>{{ asso.adresse or "" }}</div>
+      <div>{{ asso.code_postal or "" }} {{ asso.ville or "" }}</div>
+      <div class="ids">
+        SIRET&nbsp;: {{ asso.siret or "" }}<br>
+        RNA&nbsp;: {{ asso.rna or "" }}{% if asso.naf %} · NAF&nbsp;: {{ asso.naf }}{% endif %}<br>
+        {% if asso.contact %}{{ asso.contact }}{% endif %}{% if asso.telephone %} · {{ asso.telephone }}{% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="etiquette">Client</div>
+      <div class="client">
+        <div class="nom">{{ client.nom }}</div>
+        <div>{{ client.adresse or "" }}</div>
+        <div>{{ client.code_postal or "" }} {{ client.ville or "" }}</div>
+        <div class="ids">{% if client.siren %}SIREN&nbsp;: {{ client.siren }}{% else %}RNA&nbsp;: {{ client.rna or "" }}{% endif %}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nature">
+    Nature de l'opération&nbsp;: Prestation de services.
+    {% if f.sorte == "acompte" and f.prestation %}<br>Acompte sur&nbsp;: {{ f.prestation }}.{% endif %}
+    {% if origine %}<br>Avoir annulant la facture n°&nbsp;{{ origine.numero }} du {{ origine.date_facture | date_fr }}.{% endif %}
+  </div>
+
+  <table>
+    <thead><tr><th>Description</th><th class="date">Date</th><th class="num montant">Montant</th></tr></thead>
+    <tbody>
+      {% for l in lignes %}
+        <tr><td>{{ l.libelle }}</td><td class="date">{{ l.date_prestation | date_fr }}</td><td class="num">{{ l.montant_centimes | euros }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totaux">
+    <tr><td>Total</td><td class="num">{{ totaux.total | euros }}</td></tr>
+    <tr><td>TVA</td><td class="num">{{ 0 | euros }}</td></tr>
+    {% for a in totaux.acomptes %}
+      <tr><td>Acompte {{ a.numero }} du {{ a.date | date_fr }}</td><td class="num">{{ (0 - a.montant) | euros }}</td></tr>
+    {% endfor %}
+    <tr class="final"><td>{% if f.sorte == "avoir" %}Montant de l'avoir{% else %}Montant à payer{% endif %}</td><td class="num">{{ totaux.a_payer | euros }}</td></tr>
+  </table>
+  <div class="mention-tva">{{ mention_tva }}</div>
+
+  <div class="pied">
+    <div class="banque">
+      <div class="etiquette">Règlement par virement</div>
+      <div class="nom">{{ asso.nom or "" }}</div>
+      <div>IBAN&nbsp;: {{ asso.iban or "" }}</div>
+      <div>BIC&nbsp;: {{ asso.bic or "" }}</div>
+    </div>
+  </div>
+
+  <div class="legal">{{ mentions_paiement }}</div>
+</body>
+</html>
