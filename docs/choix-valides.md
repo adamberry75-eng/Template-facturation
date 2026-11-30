@@ -8,4 +8,5 @@
 >
 > Une allure validée à la fin du travail s'écrit ici **et** dans le registre des choix de design du vault, que la page blanche lit pour les projets neufs.
 
-*(rien encore)*
+- La facture imprimée suit la proposition E du canevas « Facturation Oumami — l'allure » : barre brune arrondie avec le logo, la facture dans une carte blanche sur fond `#f0e6de`, Inter 400/600, brun `#452c26` et brun grisé `#6d5849` sans autre couleur, une grille de deux colonnes sur laquelle tout s'aligne, « Facture » en 34 px et le numéro juste dessous à la même taille et la même graisse, le montant dû souligné d'un filet épais en bas à droite, les intitulés petits et grisés, le gras réservé aux noms, à l'échéance et au montant dû · « La E » — 2026-11-30
+- L'écran de l'app suit la proposition App 3 du canevas : fond `#f0e6de`, barre brune arrondie (logo, menu en pastilles, « Nouvelle facture »), reste dû en 36 px avec « dont … en retard » dessous, filtres en pastilles à contour fin, liste dans une carte blanche sans ombre ; le brun plein seulement sur la barre et le filtre actif, le gras sur les numéros et « En retard », le grisé sur ce qui est payé · « ok validé » — 2026-11-30
