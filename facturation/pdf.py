@@ -22,15 +22,24 @@ def rendre_html(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date | Non
     return _env.get_template("facture.html").render(**facture_complete(cx, facture_id, aujourd_hui))
 
 
+class PdfImpossible(Exception):
+    """Chrome n'a pas pu fabriquer le PDF (absent, en panne ou trop lent)."""
+
+
 def imprimer_pdf(html: str, sortie: Path) -> None:
     sortie = Path(sortie)
+    if not Path(CHROME).exists():
+        raise PdfImpossible("Google Chrome est introuvable")
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "facture.html"
         page.write_text(html, encoding="utf-8")
         temporaire = Path(tmp) / "facture.pdf"
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                        f"--user-data-dir={tmp}/profil", f"--print-to-pdf={temporaire}", page.as_uri()],
-                       check=True, capture_output=True, timeout=60)
+        try:
+            subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                            f"--user-data-dir={tmp}/profil", f"--print-to-pdf={temporaire}", page.as_uri()],
+                           check=True, capture_output=True, timeout=60)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            raise PdfImpossible(f"Chrome a échoué : {e}") from e
         if not temporaire.exists():
-            raise OSError("Chrome n'a pas produit le PDF")
+            raise PdfImpossible("Chrome n'a pas produit le PDF")
         sortie.write_bytes(temporaire.read_bytes())

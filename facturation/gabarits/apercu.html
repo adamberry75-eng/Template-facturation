@@ -43,5 +43,9 @@
   {% if f.pdf_chemin %}<p class="aide" style="margin:12px 0 0">Rangée sur le NAS : {{ f.pdf_chemin }}</p>{% endif %}
 </div>
 {% endif %}
+{% if f.statut == 'validee' and f.pdf_chemin %}
+<iframe class="apercu-cadre" src="{{ url_for('pdf', facture_id=f.id) }}" title="La facture telle qu'elle a été émise"></iframe>
+{% else %}
 <iframe class="apercu-cadre" src="{{ url_for('facture_html', facture_id=f.id) }}" title="Aperçu de la facture"></iframe>
+{% endif %}
 {% endblock %}

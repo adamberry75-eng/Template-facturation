@@ -13,7 +13,7 @@ from facturation import regles
 from facturation.base import ouvrir
 from facturation.donnees import LIBELLES_ETAT, date_fr, facture_complete
 from facturation.montants import afficher_montant, lire_montant
-from facturation.pdf import rendre_html
+from facturation.pdf import PdfImpossible, rendre_html
 from facturation.rangement import ranger
 from facturation.vault import ecrire_page_vault
 
@@ -121,10 +121,17 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
                          "echeance_choisie": f.get("echeance_choisie") or None}
 
     def enregistrer_brouillon(facture_id: int | None, v: dict) -> int:
+        cx.execute("BEGIN IMMEDIATE")
+        try:
+            facture_id = _enregistrer_brouillon(facture_id, v)
+            cx.execute("COMMIT")
+        except BaseException:
+            cx.execute("ROLLBACK")
+            raise
+        return facture_id
+
+    def _enregistrer_brouillon(facture_id: int | None, v: dict) -> int:
         rang = None
-        if v["sorte"] == "acompte":
-            rang = cx.execute("SELECT count(*) FROM factures WHERE sorte = 'acompte' AND client_id = ? "
-                              "AND statut = 'validee'", (v["client_id"],)).fetchone()[0] + 1
         if facture_id is None:
             facture_id = cx.execute(
                 "INSERT INTO factures(sorte, client_id, jeton) VALUES (?, ?, ?)",
@@ -150,7 +157,8 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         acomptes = cx.execute(
             "SELECT f.*, (SELECT SUM(montant_centimes) FROM lignes WHERE facture_id = f.id) AS montant "
             "FROM factures f WHERE f.sorte = 'acompte' AND f.statut = 'validee' "
-            "AND f.id NOT IN (SELECT acompte_id FROM acomptes_deduits WHERE facture_id != ?) "
+            "AND f.id NOT IN (SELECT acompte_id FROM acomptes_deduits WHERE libere = 0 AND facture_id != ?) "
+            "AND NOT EXISTS (SELECT 1 FROM factures v WHERE v.avoir_de = f.id AND v.statut = 'validee') "
             "ORDER BY f.numero", (facture_id or 0,)).fetchall()
         if valeurs is None and facture_id:
             f = cx.execute("SELECT * FROM factures WHERE id = ?", (facture_id,)).fetchone()
@@ -161,7 +169,7 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
                              afficher_montant(l["montant_centimes"]).replace("\u00a0€", "").replace("\u202f", ""))
                             for l in cx.execute("SELECT * FROM lignes WHERE facture_id = ? ORDER BY id", (facture_id,))],
                 "acomptes": [r[0] for r in cx.execute(
-                    "SELECT acompte_id FROM acomptes_deduits WHERE facture_id = ?", (facture_id,))],
+                    "SELECT acompte_id FROM acomptes_deduits WHERE facture_id = ? AND libere = 0", (facture_id,))],
                 "piece": f["piece_chemin"],
             }
         valeurs = valeurs or {"client_id": request.args.get("client", type=int), "sorte": "facture",
@@ -201,10 +209,15 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.post("/factures/<int:facture_id>/supprimer")
     def supprimer_brouillon(facture_id):
+        f = cx.execute("SELECT statut FROM factures WHERE id = ?", (facture_id,)).fetchone()
+        if f is None or f["statut"] != "brouillon":
+            flash("Cette facture est validée : elle ne se supprime pas. Pour l'annuler, crée un avoir.")
+            return redirect(url_for("liste"))
+        cx.execute("BEGIN IMMEDIATE")
         cx.execute("DELETE FROM acomptes_deduits WHERE facture_id = ?", (facture_id,))
-        cx.execute("DELETE FROM lignes WHERE facture_id = ? AND facture_id IN "
-                   "(SELECT id FROM factures WHERE statut = 'brouillon')", (facture_id,))
+        cx.execute("DELETE FROM lignes WHERE facture_id = ?", (facture_id,))
         cx.execute("DELETE FROM factures WHERE id = ? AND statut = 'brouillon'", (facture_id,))
+        cx.execute("COMMIT")
         flash("Brouillon supprimé.")
         return redirect(url_for("liste"))
 
@@ -227,6 +240,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             numero = regles.valider(cx, facture_id, aujourd_hui(), ranger_puis_vault)
         except regles.FactureIncomplete as e:
             flash("Il manque : " + ", ".join(e.manques) + ".")
+            return redirect(url_for("apercu", facture_id=facture_id))
+        except PdfImpossible:
+            flash("Le PDF n'a pas pu être fabriqué : la facture n'est pas validée. Réessaie ; "
+                  "si ça recommence, vérifie que Google Chrome s'ouvre normalement.")
             return redirect(url_for("apercu", facture_id=facture_id))
         except OSError:
             flash("Le NAS ne répond pas : la facture n'est pas validée. Vérifie Tailscale, puis réessaie.")
@@ -267,6 +284,9 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             return render_template("avoir.html", d=d)
         try:
             numero = regles.annuler_par_avoir(cx, facture_id, aujourd_hui(), ranger_puis_vault)
+        except PdfImpossible:
+            flash("Le PDF de l'avoir n'a pas pu être fabriqué : l'avoir n'est pas créé. Réessaie.")
+            return redirect(url_for("avoir", facture_id=facture_id))
         except OSError:
             flash("Le NAS ne répond pas : l'avoir n'est pas créé. Vérifie Tailscale, puis réessaie.")
             return redirect(url_for("avoir", facture_id=facture_id))
@@ -294,6 +314,9 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
                 return jsonify(ok=False, mot="Un nombre entier, sans l'année")
             premiers = json.loads(asso()["premier_numero_json"])
             annee = str(aujourd_hui().year)
+            if cx.execute("SELECT 1 FROM factures WHERE numero LIKE ? UNION SELECT 1 FROM compteurs WHERE annee = ?",
+                          (f"{annee}-%", int(annee))).fetchone():
+                return jsonify(ok=False, mot=f"Des factures {annee} existent déjà : la série ne se décale plus")
             if valeur:
                 premiers[annee] = int(valeur)
             else:

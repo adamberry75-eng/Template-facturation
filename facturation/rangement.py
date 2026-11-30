@@ -16,9 +16,24 @@ def ranger(cx: sqlite3.Connection, facture_id: int, racine: Path) -> Path:
     dossier = racine / f["date_facture"][:4] / client
     dossier.mkdir(parents=True, exist_ok=True)
     pdf = dossier / f"{f['numero']} — {client} — {nom_sur(objet(cx, facture_id))}.pdf"
-    imprimer_pdf(rendre_html(cx, facture_id), pdf)
-    if f["piece_chemin"]:
-        piece = Path(f["piece_chemin"])
-        shutil.copyfile(piece, dossier / f"{f['numero']} — pièce jointe{piece.suffix}")
+    a_ecrire = [pdf]
+    piece = Path(f["piece_chemin"]) if f["piece_chemin"] else None
+    if piece:
+        a_ecrire.append(dossier / f"{f['numero']} — pièce jointe{piece.suffix}")
+    # Tout s'écrit sous un nom provisoire et ne prend son nom définitif qu'à la fin :
+    # en cas d'échec, rien de numéroté ne reste sur le NAS.
+    provisoires = [c.with_name(f".{c.name}.en-cours") for c in a_ecrire]
+    poses = []
+    try:
+        imprimer_pdf(rendre_html(cx, facture_id), provisoires[0])
+        if piece:
+            shutil.copyfile(piece, provisoires[1])
+        for provisoire, final in zip(provisoires, a_ecrire):
+            provisoire.replace(final)
+            poses.append(final)
+    except BaseException:
+        for chemin in provisoires + poses:
+            chemin.unlink(missing_ok=True)
+        raise
     cx.execute("UPDATE factures SET pdf_chemin = ? WHERE id = ?", (str(pdf), facture_id))
     return pdf

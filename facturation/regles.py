@@ -85,6 +85,12 @@ def valider(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date,
         raise FactureIncomplete(manques)
     cx.execute("BEGIN IMMEDIATE")
     try:
+        if f["sorte"] == "acompte":
+            rang = cx.execute(
+                "SELECT count(*) FROM factures WHERE sorte = 'acompte' AND statut = 'validee' AND client_id = ? "
+                "AND lower(trim(COALESCE(prestation, ''))) = lower(trim(COALESCE(?, '')))",
+                (f["client_id"], f["prestation"])).fetchone()[0] + 1
+            cx.execute("UPDATE factures SET rang_acompte = ? WHERE id = ?", (rang, facture_id))
         numero = reserver_numero(cx, aujourd_hui.year)
         cx.execute("UPDATE factures SET numero = ?, date_facture = ?, echeance = ?, statut = 'validee' "
                    "WHERE id = ? AND statut = 'brouillon'",
@@ -104,6 +110,12 @@ def annuler_par_avoir(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date
         raise ValueError("Seule une facture validée peut être annulée par un avoir")
     if cx.execute("SELECT 1 FROM factures WHERE avoir_de = ?", (facture_id,)).fetchone():
         raise ValueError(f"La facture {f['numero']} est déjà annulée")
+    if f["sorte"] == "acompte":
+        finale = cx.execute("SELECT g.numero FROM acomptes_deduits d JOIN factures g ON g.id = d.facture_id "
+                            "WHERE d.acompte_id = ? AND d.libere = 0", (facture_id,)).fetchone()
+        if finale:
+            raise ValueError(f"Cet acompte est déjà déduit de la facture {finale[0] or '(brouillon)'} : "
+                             "annule ou corrige d'abord cette facture")
     cur = cx.execute("INSERT INTO factures(sorte, client_id, avoir_de, echeance_choisie, jeton) "
                      "VALUES ('avoir', ?, ?, ?, ?)",
                      (f["client_id"], facture_id, aujourd_hui.isoformat(), uuid.uuid4().hex))
@@ -112,11 +124,13 @@ def annuler_par_avoir(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date
         cx.execute("INSERT INTO lignes(facture_id, libelle, date_prestation, montant_centimes) VALUES (?, ?, ?, ?)",
                    (avoir_id, l["libelle"], l["date_prestation"], -l["montant_centimes"]))
     try:
-        return valider(cx, avoir_id, aujourd_hui, apres)
+        numero = valider(cx, avoir_id, aujourd_hui, apres)
     except BaseException:
         cx.execute("DELETE FROM lignes WHERE facture_id = ?", (avoir_id,))
         cx.execute("DELETE FROM factures WHERE id = ?", (avoir_id,))
         raise
+    cx.execute("UPDATE acomptes_deduits SET libere = 1 WHERE facture_id = ? AND libere = 0", (facture_id,))
+    return numero
 
 
 def deduire_acomptes(cx: sqlite3.Connection, facture_id: int, acompte_ids: list[int]) -> None:
@@ -125,9 +139,11 @@ def deduire_acomptes(cx: sqlite3.Connection, facture_id: int, acompte_ids: list[
         a = _facture(cx, aid)
         if a["sorte"] != "acompte" or a["statut"] != "validee":
             raise ValueError("Seul un acompte validé peut être déduit")
+        if cx.execute("SELECT 1 FROM factures WHERE avoir_de = ? AND statut = 'validee'", (aid,)).fetchone():
+            raise ValueError(f"L'acompte {a['numero']} a été annulé par un avoir")
         if a["client_id"] != f["client_id"]:
             raise ValueError("Cet acompte appartient à un autre client")
-        deja = cx.execute("SELECT facture_id FROM acomptes_deduits WHERE acompte_id = ?", (aid,)).fetchone()
+        deja = cx.execute("SELECT facture_id FROM acomptes_deduits WHERE acompte_id = ? AND libere = 0", (aid,)).fetchone()
         if deja and deja[0] != facture_id:
             raise ValueError(f"L'acompte {a['numero']} est déjà déduit d'une autre facture")
     cx.execute("DELETE FROM acomptes_deduits WHERE facture_id = ?", (facture_id,))
