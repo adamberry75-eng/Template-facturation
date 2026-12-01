@@ -60,3 +60,6 @@ scripts/etapes-de-seance-renoncements.md
 # carte du code (Graphify) — régénérable, jamais commitée
 graphify-out/
 .superpowers/
+
+# repère du lanceur de l'app (date de démarrage)
+lanceur/.demarree
