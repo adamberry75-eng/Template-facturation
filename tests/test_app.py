@@ -195,3 +195,9 @@ def test_corriger_ouvre_un_brouillon_rempli(app, web):
     assert r.headers["Location"].endswith(f"/factures/{neuf}/modifier")
     page = _texte(web.get(r.headers["Location"]))
     assert "81,30" in page and "Avoir 2026-002 créé" in page
+
+
+def test_validation_sauvegarde_la_base(app, web, tmp_path):
+    cid = client(app.config["CX"])
+    web.post(f"/factures/{_brouillon(web, cid)}/valider")
+    assert (tmp_path / "Sauvegarde de l'app de facturation" / "facturation.db").exists()

@@ -15,6 +15,7 @@ from facturation.donnees import LIBELLES_ETAT, date_fr, facture_complete
 from facturation.montants import afficher_montant, lire_montant
 from facturation.pdf import PdfImpossible, rendre_html
 from facturation.rangement import ranger
+from facturation.sauvegarde import sauvegarder
 from facturation.vault import ecrire_page_vault
 
 SUPPORT = Path.home() / "Library" / "Application Support" / "Oumami Facturation"
@@ -63,6 +64,9 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         return str(json.loads(asso()["premier_numero_json"]).get(str(annee), ""))
 
     def mettre_a_jour_vault() -> bool:
+        # Chaque changement qui touche le suivi réécrit la page du vault et sauvegarde la base sur le NAS.
+        if asso()["dossier_rangement"]:
+            sauvegarder(cx, Path(asso()["dossier_rangement"]), aujourd_hui())
         page = asso()["page_vault"]
         return bool(page) and ecrire_page_vault(cx, Path(page), aujourd_hui())
 

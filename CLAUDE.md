@@ -51,6 +51,7 @@ L'app de facturation d'Oumami Records (association loi 1901) : redevances, conce
 
 - **Données** : base SQLite dans `~/Library/Application Support/Oumami Facturation/`, hors du dépôt ; schéma par migrations dans `facturation/migrations/`.
 - **Rangement** : les PDF sur le NAS (`/Volumes/Oumami_Records/Comptabilité/Factures/<AAAA>/`, un dossier par année, chaque nom de fichier sous la forme `<numéro> — Facture — <client>` ; joignable par Tailscale) ; une seule page dans le vault, `01-label/finances/factures.md`, réécrite entière par l'app et jamais à la main.
+- **Sauvegarde** : après chaque validation, paiement ou avoir, la base est copiée sur le NAS dans `Comptabilité/Sauvegarde de l'app de facturation/` (`facturation.db` à jour, plus une copie par mois). Pour la restaurer, recopier `facturation.db` dans `~/Library/Application Support/Oumami Facturation/`.
 - **Règles qui ne bougent pas** : numéro `AAAA-NNN` sans trou ; une facture validée ne se modifie plus (déclencheurs SQL) ; une erreur se corrige par un avoir ; le numéro de TVA FR87… n'apparaît nulle part tant que les impôts ne l'ont pas confirmé.
 - **Stack** : Python ≥ 3.12 par `uv`, Flask, Jinja2, PDF par Chrome sans fenêtre. Tests : `uv run pytest -q`.
 
