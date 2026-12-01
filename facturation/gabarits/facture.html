@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>{{ titre }} {{ f.numero or "" }}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=block">
 <!-- Allure E, validée par Adam le 2026-11-30 (« La E ») : une grille de deux colonnes (32 px) où tout s'aligne. -->
 <style>
+  /* Inter, installée dans l'app et glissée dans la page : le PDF garde son allure sans internet. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("data:font/woff2;base64,{{ police }}") format("woff2"); }
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; background: #f0e6de; }

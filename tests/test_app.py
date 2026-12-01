@@ -201,3 +201,8 @@ def test_validation_sauvegarde_la_base(app, web, tmp_path):
     cid = client(app.config["CX"])
     web.post(f"/factures/{_brouillon(web, cid)}/valider")
     assert (tmp_path / "Sauvegarde de l'app de facturation" / "facturation.db").exists()
+
+
+def test_police_installee_dans_l_app(app, web):
+    assert "fonts.googleapis.com" not in _texte(web.get("/"))
+    assert web.get("/static/polices/inter-latin.woff2").status_code == 200

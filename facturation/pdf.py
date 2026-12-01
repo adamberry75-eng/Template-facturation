@@ -11,6 +11,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from facturation.donnees import date_fr, facture_complete
 from facturation.montants import afficher_montant
 
+POLICE = base64.b64encode((Path(__file__).parent / "static" / "polices" / "inter-latin.woff2").read_bytes()).decode()
 LOGO = "data:image/png;base64," + base64.b64encode(
     (Path(__file__).parent / "static" / "logo-oumami-texte.png").read_bytes()).decode()
 
@@ -34,7 +35,8 @@ _env.filters["groupes"] = en_groupes
 
 
 def rendre_html(cx: sqlite3.Connection, facture_id: int, aujourd_hui: date | None = None) -> str:
-    return _env.get_template("facture.html").render(**facture_complete(cx, facture_id, aujourd_hui), logo=LOGO)
+    return _env.get_template("facture.html").render(**facture_complete(cx, facture_id, aujourd_hui), logo=LOGO,
+                                                      police=POLICE)
 
 
 class PdfImpossible(Exception):

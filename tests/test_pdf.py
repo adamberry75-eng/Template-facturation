@@ -70,3 +70,9 @@ def test_rendre_html_comme_la_planche(cx):
     assert "SIREN 123 456 789" in html
     assert ("En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal "
             "et indemnité forfaitaire de 40\u00a0€ pour frais de recouvrement") in html
+
+
+def test_police_installee_dans_la_facture(cx):
+    html = rendre_html(cx, _z0ne(cx))
+    assert "fonts.googleapis.com" not in html
+    assert "@font-face" in html and "data:font/woff2;base64," in html

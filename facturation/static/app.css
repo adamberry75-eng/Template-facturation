@@ -1,3 +1,6 @@
+/* Inter, installée dans l'app : l'écran garde son allure sans internet. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+             src: url("polices/inter-latin.woff2") format("woff2"); }
 /* Allure App 3, validée par Adam le 2026-11-30 (« ok validé », « niquel je valide tout en terme de look »). */
 :root {
   --encre: #452c26; --second: #6d5849; --filet: #eadfd2; --clair: #f9f3eb; --sur-brun: #eadfd2;
