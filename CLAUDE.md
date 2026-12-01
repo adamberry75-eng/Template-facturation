@@ -47,7 +47,7 @@ Une carte des liens du dépôt vit dans `graphify-out/`, reconstruite seule à c
 
 ## Ce projet
 
-L'app de facturation d'Oumami Records (association loi 1901) : redevances, concerts, acomptes, avoirs. Elle tourne sur le Mac d'Adam, seul utilisateur, et s'ouvre par l'icône « Facturation Oumami » (`~/Applications`, fabriquée par `lanceur/fabriquer-app.sh`) ou par `Facturation.command` : `lanceur/lancer.sh` la démarre en arrière-plan sur le port 5170, la redémarre si son code a changé, journal dans `~/Library/Logs/Oumami Facturation.log`. Cadrage : `docs/superpowers/specs/2026-11-30-facturation-redevances-design.md`.
+L'app de facturation d'Oumami Records (association loi 1901) : redevances, concerts, acomptes, avoirs. Elle tourne sur le Mac d'Adam, seul utilisateur, et s'ouvre par l'icône « Facturation Oumami » (dossier Applications, fabriquée par `lanceur/fabriquer-app.sh`) ou par `Facturation.command` : `lanceur/lancer.sh` la démarre en arrière-plan sur le port 5170, la redémarre si son code a changé, journal dans `~/Library/Logs/Oumami Facturation.log`. Cadrage : `docs/superpowers/specs/2026-11-30-facturation-redevances-design.md`.
 
 - **Données** : base SQLite dans `~/Library/Application Support/Oumami Facturation/`, hors du dépôt ; schéma par migrations dans `facturation/migrations/`.
 - **Rangement** : les PDF sur le NAS (`/Volumes/Oumami_Records/Comptabilité/Factures/<AAAA>/`, un dossier par année, chaque nom de fichier sous la forme `<numéro> — Facture — <client>` ; joignable par Tailscale) ; une seule page dans le vault, `01-label/finances/factures.md`, réécrite entière par l'app et jamais à la main.

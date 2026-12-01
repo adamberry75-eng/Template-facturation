@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fabrique l'icône « Facturation Oumami » dans ~/Applications. À relancer si le dépôt change de place.
+# Fabrique l'icône « Facturation Oumami » dans le dossier Applications. À relancer si le dépôt change de place.
 set -e
 DEPOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$HOME/Applications/Facturation Oumami.app"
+APP="/Applications/Facturation Oumami.app"
 TMP="$(mktemp -d)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
