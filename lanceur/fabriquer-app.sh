@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fabrique l'icône « Facturation Oumami » dans le dossier Applications. À relancer si le dépôt change de place.
+# Fabrique l'icône « Facturation Oumami » dans le dossier Applications, avec une copie dans le dossier du projet. À relancer si le dépôt change de place.
 set -e
 DEPOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="/Applications/Facturation Oumami.app"
@@ -33,4 +33,7 @@ done
 iconutil -c icns "$TMP/icone.iconset" -o "$APP/Contents/Resources/icone.icns"
 rm -rf "$TMP"
 touch "$APP"
+# Une copie dans le dossier du projet, pour la retrouver facilement.
+rm -rf "$DEPOT/Facturation Oumami.app"
+cp -R "$APP" "$DEPOT/Facturation Oumami.app"
 echo "$APP"

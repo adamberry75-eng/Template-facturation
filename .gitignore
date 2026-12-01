@@ -63,3 +63,6 @@ graphify-out/
 
 # repère du lanceur de l'app (date de démarrage)
 lanceur/.demarree
+
+# copie locale de l'icône, fabriquée par lanceur/fabriquer-app.sh
+/Facturation Oumami.app/
