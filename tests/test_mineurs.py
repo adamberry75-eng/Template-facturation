@@ -16,7 +16,7 @@ J = date(2026, 11, 30)
 def test_rangement_client_puis_annee(cx, tmp_path):
     fid = facture(cx, client(cx), lignes=(("T4 2024", 8130),))
     regles.valider(cx, fid, J, lambda i: ranger(cx, i, tmp_path))
-    assert (tmp_path / "z0ne" / "2026-11-30 — Facture 2026-001 — z0ne.pdf").exists()
+    assert (tmp_path / "2026" / "2026-001 — Facture — z0ne.pdf").exists()
 
 
 def test_migration_du_reglage_de_rangement(tmp_path):
