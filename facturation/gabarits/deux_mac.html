@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titre %}Les deux Mac ont changé{% endblock %}
+{% block action %}{% endblock %}
+{% macro carte(titre, qui, lignes) %}
+<div class="carte"><h2>{{ titre }}</h2><p class="qui">{{ qui }}</p>
+  {% if lignes %}<ul>
+  {% for l in lignes %}<li><span>{{ l.titre }}<span class="quoi">{{ l.quoi }}</span></span><span class="m">{% if l.montant is not none %}{{ l.montant | euros }}{% endif %}</span></li>{% endfor %}
+  </ul>{% else %}<p class="rien">Rien de visible : seul l'ordre des enregistrements diffère.</p>{% endif %}
+</div>
+{% endmacro %}
+{% block contenu %}
+<div class="entete"><h1>Les deux Mac ont changé chacun de leur côté</h1>
+<p class="sous-titre">L'app garde la version du NAS. Ce que tu as fait sur ce Mac sans le NAS est à refaire à la main : note-le avant de continuer.</p></div>
+<div class="deux">
+{{ carte("À refaire", "Ce Mac (" ~ (c.ici_par or "ce Mac") ~ ")" ~ (" · dernier changement le " ~ quand_fr(c.ici_le) if c.ici_le else ""), c.ici) }}
+{{ carte("Gardé", "Le NAS" ~ (", venu de l'" ~ c.nas_par if c.nas_par and c.nas_par[:1] in "AEIOUaeiou" else (", venu du " ~ c.nas_par if c.nas_par else "")) ~ (" · dernier changement le " ~ quand_fr(c.nas_le) if c.nas_le else ""), c.nas) }}
+</div>
+<div class="pied-form">
+  <form method="post" action="{{ url_for('reprendre_le_nas') }}"><button class="bouton principal">Reprendre la version du NAS</button></form>
+  <span class="aide">La version de ce Mac reste copiée sur le NAS, dans le dossier de sauvegarde, au cas où.</span>
+</div>
+{% endblock %}

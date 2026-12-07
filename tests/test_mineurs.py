@@ -33,7 +33,7 @@ def test_migration_d_une_base_deja_remplie(tmp_path):
     from facturation import base
     chemin = tmp_path / "ancienne.db"
     cx = ouvrir(chemin)
-    cx.execute("DELETE FROM migrations WHERE version >= '004'")
+    cx.execute("DELETE FROM migrations WHERE version IN ('004_rangement_envoyees', '005_rangement_par_client')")
     cx.execute("UPDATE association SET dossier_rangement = '/Volumes/Oumami_Records/Comptabilité/Factures'")
     cx.execute("UPDATE association SET dossier_rangement = '/Volumes/Oumami_Records/Comptabilité/Factures/Envoyées'")
     cx.execute("INSERT INTO clients(nom) VALUES ('Association À Facettes – ADCEP')")

@@ -52,6 +52,20 @@ h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
 
 .messages { list-style: none; padding: 0; margin: 0; }
 .messages li { background: var(--clair); border-radius: 14px; padding: 12px 18px; }
+/* La synchronisation entre les deux Mac : bandeau sans NAS, écran « Les deux Mac ont changé » */
+.etat-nas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: var(--clair);
+            border-radius: 14px; padding: 10px 10px 10px 18px; }
+.etat-nas p { margin: 0; flex: 1; min-width: 280px; }
+.deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.deux .carte { padding: 24px 28px; }
+.deux h2 { margin: 0; }
+.deux .qui { font-size: 13px; color: var(--second); margin: 2px 0 14px; }
+.deux ul { list-style: none; margin: 0; padding: 0; }
+.deux li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--filet);
+           font-variant-numeric: tabular-nums; }
+.deux li .quoi { color: var(--second); font-size: 13px; display: block; }
+.deux li .m { white-space: nowrap; }
+.deux .rien { color: var(--second); padding: 10px 0; border-top: 1px solid var(--filet); margin: 0; }
 .erreurs { background: #fbefec; border-radius: 14px; padding: 14px 18px; }
 .erreurs ul { margin: 6px 0 0; padding-left: 18px; }
 
@@ -106,6 +120,6 @@ input[type="checkbox"] { width: auto; min-height: auto; accent-color: var(--encr
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 760px) {
   .cadre { padding: 16px; } .grille { grid-template-columns: 1fr; } .factures .objet { display: none; }
-  .resume, .entete { padding: 0 8px; }
+  .resume, .entete { padding: 0 8px; } .deux { grid-template-columns: 1fr; }
 }
 main > form { display: flex; flex-direction: column; gap: 20px; }

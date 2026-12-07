@@ -12,7 +12,7 @@
     <img class="logo" src="{{ url_for('static', filename='logo-oumami-texte.png') }}" alt="{{ asso.nom or 'Oumami Records' }}">
     <nav aria-label="Sections">
       {% set ici = request.endpoint %}
-      <a href="{{ url_for('liste') }}" {% if ici in ('liste', 'apercu', 'nouvelle', 'modifier', 'avoir') %}aria-current="page"{% endif %}>Factures</a>
+      <a href="{{ url_for('liste') }}" {% if ici in ('liste', 'apercu', 'nouvelle', 'modifier', 'avoir', 'deux_mac') %}aria-current="page"{% endif %}>Factures</a>
       <a href="{{ url_for('clients') }}" {% if ici == 'clients' %}aria-current="page"{% endif %}>Clients</a>
       <a href="{{ url_for('reglages') }}" {% if ici == 'reglages' %}aria-current="page"{% endif %}>Réglages</a>
     </nav>
@@ -20,6 +20,17 @@
     {% block action %}<a class="nouvelle" href="{{ url_for('nouvelle') }}">Nouvelle facture</a>{% endblock %}
   </header>
   <main>
+    {% if nas_etat == 'sans_nas' %}
+    <div class="etat-nas" role="status">
+      <p>{% if nas_vu_le %}Le NAS ne répond pas : tu vois les factures telles qu'elles étaient le {{ nas_vu_le }}. Tu peux faire des brouillons ; pour valider, connecte le NAS.{% else %}Le NAS ne répond pas : ce Mac n'a encore jamais vu les factures. Connecte le NAS, puis réessaie.{% endif %}</p>
+      <a class="bouton" href="{{ request.path }}?verifier=1">Réessayer</a>
+    </div>
+    {% elif nas_etat == 'app_trop_vieille' %}
+    <div class="etat-nas" role="status">
+      <p>La version du NAS vient d'une app plus récente : mets l'app à jour sur ce Mac (GitHub Desktop), puis rouvre-la.</p>
+      <a class="bouton" href="{{ request.path }}?verifier=1">Réessayer</a>
+    </div>
+    {% endif %}
     {% with messages = get_flashed_messages() %}
       {% if messages %}<ul class="messages" role="status">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
     {% endwith %}

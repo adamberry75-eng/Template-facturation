@@ -71,3 +71,16 @@ L'ouverture doit dire « les quatre sont posées ».
 ---
 
 Ce qui est au-delà — et le procédé du moule lui-même — vit dans la page du vault « brancher un dépôt sur le vault ».
+
+---
+
+## L'app de facturation sur le MacBook
+
+Les deux Mac gardent chacun leur base et se passent la main par la copie posée sur le NAS : l'app reprend celle du NAS quand l'autre Mac a avancé, et refuse de valider tant qu'elle n'est pas à jour. Une fois :
+
+1. **Installer uv et Chrome.** Dans le Terminal : `curl -LsSf https://astral.sh/uv/install.sh | sh` ; puis Google Chrome depuis google.com/chrome (il fabrique les PDF).
+2. **Récupérer l'app.** Dans GitHub Desktop : *File → Clone Repository…* → `Template-facturation`. Puis, dans le Terminal : `cd ~/Documents/GitHub/Template-facturation && ./lanceur/fabriquer-app.sh` (l'icône « Facturation Oumami » apparaît dans Applications).
+3. **Se connecter au NAS.** Tailscale allumé, dans le Finder : ⌘K → `smb://<nom Tailscale du NAS>/Oumami_Records` → *Se connecter*. Cocher « Mémoriser ce mot de passe dans mon trousseau ».
+4. **Ouvrir l'icône.** Au premier lancement, l'app reprend la base du NAS : les factures de l'iMac apparaissent.
+
+Ensuite, à chaque mise à jour de l'app : *Fetch origin* puis *Pull* dans GitHub Desktop, sur les deux Mac. Si un Mac a une app plus ancienne que l'autre, un bandeau le dit.

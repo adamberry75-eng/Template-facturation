@@ -5,6 +5,7 @@ from pathlib import Path
 
 from facturation.donnees import nom_sur
 from facturation.pdf import imprimer_pdf, rendre_html
+from facturation.sauvegarde import dossier_nas
 
 SORTES = {"facture": "Facture", "acompte": "Facture d'acompte", "avoir": "Avoir"}
 
@@ -18,8 +19,14 @@ def ranger(cx: sqlite3.Connection, facture_id: int, racine: Path) -> Path:
     dossier = racine / f["date_facture"][:4]
     dossier.mkdir(parents=True, exist_ok=True)
     pdf = dossier / f"{f['numero']} — {SORTES[f['sorte']]} — {client}.pdf"
+    if pdf.exists():
+        # Posé par l'autre Mac sous le même numéro : on n'écrase jamais, la validation est refusée.
+        raise FileExistsError(f"Un PDF porte déjà ce numéro sur le NAS : {pdf}")
     a_ecrire = [pdf]
     piece = Path(f["piece_chemin"]) if f["piece_chemin"] else None
+    if piece and not piece.exists():
+        # Brouillon fait sur l'autre Mac : sa pièce jointe est partie sur le NAS avec la base.
+        piece = dossier_nas(racine) / "pieces" / piece.name
     if piece:
         a_ecrire.append(dossier / f"{f['numero']} — pièce jointe{piece.suffix}")
     # Tout s'écrit sous un nom provisoire et ne prend son nom définitif qu'à la fin :

@@ -1,21 +1,22 @@
 """Les écrans de l'app de facturation."""
 import json
 import os
+import sqlite3
 import threading
+import time
 import uuid
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
-from facturation import regles
+from facturation import regles, synchro
 from facturation.base import ouvrir
 from facturation.donnees import LIBELLES_ETAT, date_fr, facture_complete
 from facturation.montants import afficher_montant, lire_montant
 from facturation.pdf import PdfImpossible, rendre_html
 from facturation.rangement import ranger
-from facturation.sauvegarde import sauvegarder
 from facturation.vault import ecrire_page_vault
 
 SUPPORT = Path.home() / "Library" / "Application Support" / "Oumami Facturation"
@@ -25,12 +26,41 @@ CHAMPS_ASSOCIATION = ("nom", "adresse", "code_postal", "ville", "siret", "siren"
                       "telephone", "iban", "bic", "delai_jours", "mention_tva", "dossier_rangement", "page_vault")
 CHAMPS_CLIENT = ("nom", "adresse", "code_postal", "ville", "siren", "rna")
 
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+        "novembre", "décembre")
+
+REPRIS = ("L'autre Mac a changé les factures depuis tout à l'heure : l'app a repris sa version. "
+          "Rien n'est validé — relis la facture, puis valide à nouveau.")
+TROP_VIEILLE = ("La version du NAS vient d'une app plus récente : mets l'app à jour sur ce Mac (GitHub Desktop), "
+                "puis rouvre-la.")
+OCCUPE = "L'autre Mac est en train de valider une facture : réessaie dans une minute."
+
+
+def quand_fr(iso: str | None) -> str:
+    """« 7 décembre à 10 h 00 »."""
+    if not iso:
+        return ""
+    d = datetime.fromisoformat(iso)
+    return f"{d.day} {MOIS[d.month - 1]} à {d.hour} h {d.minute:02d}"
+
+
+def chemin_ici(chemin: str) -> Path:
+    """Un chemin réglé sur l'autre Mac (/Users/<autre compte>/…) se retrouve dans le dossier personnel de ce Mac."""
+    p = Path(chemin)
+    if not p.parent.is_dir() and len(p.parts) > 3 and p.parts[1] == "Users":
+        ici = Path.home().joinpath(*p.parts[3:])
+        if ici.parent.is_dir():
+            return ici
+    return p
+
+
 FILTRES = (("", "Toutes"), ("a_payer", "À payer"), ("en_retard", "En retard"), ("payee", "Payées"),
            ("brouillon", "Brouillons"))
 
 
 def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = date.today,
-              dossier_pieces: Path | None = None) -> Flask:
+              dossier_pieces: Path | None = None, maintenant: Callable[[], datetime] = datetime.now,
+              machine: str | None = None, delai_synchro: float = 15) -> Flask:
     app = Flask(__name__, template_folder="gabarits")
     app.secret_key = os.environ.get("FACTURATION_SECRET", uuid.uuid4().hex)
     cx = ouvrir(chemin_db or SUPPORT / "facturation.db")
@@ -38,6 +68,31 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
     app.config["CX"] = cx
     # Une seule connexion SQLite pour toute l'app : une requête à la fois, sinon les lectures se mélangent.
     verrou = threading.Lock()
+    nom_mac = machine or synchro.nom_du_mac()
+    # Ce que l'app sait du NAS entre deux comparaisons (au plus une toutes les delai_synchro secondes).
+    nas = {"etat": "a_jour", "compare_a": None}
+
+    def dossier() -> Path | None:
+        racine = asso()["dossier_rangement"]
+        return Path(racine) if racine else None
+
+    def noter(etat: str) -> str:
+        nas["etat"] = "a_jour" if etat in ("envoye", "repris") else etat
+        nas["compare_a"] = time.monotonic()
+        return etat
+
+    def comparer() -> str:
+        """Compare avec le NAS, sous le verrou de validation : jamais d'envoi pendant que l'autre Mac numérote."""
+        d = dossier()
+        if d is None:
+            return noter("a_jour")
+        try:
+            with synchro.verrou_validation(d, maintenant()):
+                return noter(synchro.synchroniser(cx, d, maintenant()))
+        except synchro.ValidationEnCours:
+            return nas["etat"]
+        except synchro.NasAbsent:
+            return noter("sans_nas")
 
     @app.before_request
     def prendre_verrou():
@@ -46,6 +101,28 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
             if origine and not origine.startswith(("http://localhost", "http://127.0.0.1")):
                 abort(403)
         verrou.acquire()
+        g.changements = cx.total_changes
+        if request.method == "GET" and request.endpoint not in ("static", "facture_html", "pdf"):
+            attendu = nas["compare_a"] is None or time.monotonic() - nas["compare_a"] >= delai_synchro
+            if attendu or request.args.get("verifier"):
+                comparer()
+            if nas["etat"] == "conflit" and request.endpoint != "deux_mac":
+                return redirect(url_for("deux_mac"))
+        elif request.method == "POST" and request.endpoint not in ("valider", "avoir", "reprendre_le_nas"):
+            # Avant un changement, reprendre ce que l'autre Mac a fait, pour ne pas ouvrir un conflit pour rien.
+            if comparer() == "conflit":
+                if request.is_json:
+                    return jsonify(ok=False, mot="Les deux Mac ont changé : recharge la page")
+                return redirect(url_for("deux_mac"))
+            g.changements = cx.total_changes
+
+    @app.after_request
+    def envoyer_les_changements(reponse):
+        # Après chaque changement (brouillon, paiement, client, réglage…), la base part sur le NAS.
+        if request.method == "POST" and not g.get("deja_envoye") and cx.total_changes != g.get("changements"):
+            synchro.marquer_change(cx, nom_mac, maintenant())
+            comparer()
+        return reponse
 
     @app.teardown_request
     def rendre_verrou(_erreur):
@@ -64,11 +141,36 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         return str(json.loads(asso()["premier_numero_json"]).get(str(annee), ""))
 
     def mettre_a_jour_vault() -> bool:
-        # Chaque changement qui touche le suivi réécrit la page du vault et sauvegarde la base sur le NAS.
-        if asso()["dossier_rangement"]:
-            sauvegarder(cx, Path(asso()["dossier_rangement"]), aujourd_hui())
+        # Chaque changement qui touche le suivi réécrit la page du vault (la base part sur le NAS après la requête).
         page = asso()["page_vault"]
-        return bool(page) and ecrire_page_vault(cx, Path(page), aujourd_hui())
+        return bool(page) and ecrire_page_vault(cx, chemin_ici(page), aujourd_hui())
+
+    def donner_un_numero(action: Callable[[], object], sans_nas: str, retour: Callable[[], str]):
+        """Valider, annuler, corriger : sous le verrou du NAS, après avoir vérifié que le NAS n'a pas avancé."""
+        d = dossier()
+        g.deja_envoye = True
+        if d is None:
+            flash(sans_nas)
+            return redirect(retour())
+        try:
+            with synchro.verrou_validation(d, maintenant()):
+                etat = noter(synchro.synchroniser(cx, d, maintenant()))
+                if etat == "conflit":
+                    return redirect(url_for("deux_mac"))
+                if etat != "a_jour" and etat != "envoye":
+                    flash({"repris": REPRIS, "sans_nas": sans_nas, "app_trop_vieille": TROP_VIEILLE}[etat])
+                    return redirect(retour())
+                avant = cx.total_changes
+                reponse = action()
+                if cx.total_changes != avant:
+                    synchro.marquer_change(cx, nom_mac, maintenant())
+                    noter("a_jour" if synchro.envoyer(cx, d, maintenant()) else "sans_nas")
+                return reponse
+        except synchro.ValidationEnCours:
+            flash(OCCUPE)
+        except synchro.NasAbsent:
+            flash(sans_nas)
+        return redirect(retour())
 
     def ranger_puis_vault(facture_id: int) -> None:
         racine = asso()["dossier_rangement"]
@@ -78,7 +180,8 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
 
     @app.context_processor
     def partout():
-        return {"asso": asso(), "LIBELLES_ETAT": LIBELLES_ETAT}
+        vu_le = cx.execute("SELECT verifie_le FROM synchro WHERE id = 1").fetchone()[0]
+        return {"asso": asso(), "LIBELLES_ETAT": LIBELLES_ETAT, "nas_etat": nas["etat"], "nas_vu_le": quand_fr(vu_le)}
 
     # ---- La liste ---------------------------------------------------------------------------
 
@@ -261,8 +364,18 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         facture_ou_404(facture_id)
         return rendre_html(cx, facture_id, aujourd_hui())
 
+    def apercu_ou_liste(facture_id: int) -> str:
+        if cx.execute("SELECT 1 FROM factures WHERE id = ?", (facture_id,)).fetchone():
+            return url_for("apercu", facture_id=facture_id)
+        return url_for("liste")
+
     @app.post("/factures/<int:facture_id>/valider")
     def valider(facture_id):
+        return donner_un_numero(lambda: _valider(facture_id),
+                                "Le NAS ne répond pas : la facture n'est pas validée. Vérifie Tailscale, puis réessaie.",
+                                lambda: apercu_ou_liste(facture_id))
+
+    def _valider(facture_id):
         try:
             numero = regles.valider(cx, facture_id, aujourd_hui(), ranger_puis_vault)
         except regles.FactureIncomplete as e:
@@ -271,6 +384,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         except PdfImpossible:
             flash("Le PDF n'a pas pu être fabriqué : la facture n'est pas validée. Réessaie ; "
                   "si ça recommence, vérifie que Google Chrome s'ouvre normalement.")
+            return redirect(url_for("apercu", facture_id=facture_id))
+        except FileExistsError:
+            flash("Un PDF porte déjà ce numéro sur le NAS : la facture n'est pas validée. "
+                  "Rien n'a été écrasé ; ouvre l'app sur l'autre Mac, puis réessaie ici.")
             return redirect(url_for("apercu", facture_id=facture_id))
         except OSError:
             flash("Le NAS ne répond pas : la facture n'est pas validée. Vérifie Tailscale, puis réessaie.")
@@ -319,6 +436,11 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
         d = facture_complete(cx, facture_id, aujourd_hui())
         if request.method == "GET":
             return render_template("avoir.html", d=d)
+        return donner_un_numero(lambda: _avoir(facture_id, d),
+                                "Le NAS ne répond pas : l'avoir n'est pas créé. Vérifie Tailscale, puis réessaie.",
+                                lambda: url_for("avoir", facture_id=facture_id))
+
+    def _avoir(facture_id, d):
         try:
             if request.form.get("corriger"):
                 numero, neuf = regles.corriger(cx, facture_id, aujourd_hui(), ranger_puis_vault)
@@ -326,6 +448,10 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
                 numero, neuf = regles.annuler_par_avoir(cx, facture_id, aujourd_hui(), ranger_puis_vault), None
         except PdfImpossible:
             flash("Le PDF de l'avoir n'a pas pu être fabriqué : l'avoir n'est pas créé. Réessaie.")
+            return redirect(url_for("avoir", facture_id=facture_id))
+        except FileExistsError:
+            flash("Un PDF porte déjà ce numéro sur le NAS : l'avoir n'est pas créé. "
+                  "Rien n'a été écrasé ; ouvre l'app sur l'autre Mac, puis réessaie ici.")
             return redirect(url_for("avoir", facture_id=facture_id))
         except OSError:
             flash("Le NAS ne répond pas : l'avoir n'est pas créé. Vérifie Tailscale, puis réessaie.")
@@ -339,6 +465,35 @@ def creer_app(chemin_db: Path | None = None, aujourd_hui: Callable[[], date] = d
                   "Corrige ce brouillon, puis valide-le.")
             return redirect(url_for("modifier", facture_id=neuf))
         flash(f"Avoir {numero} créé : la facture {d['f']['numero']} est annulée.")
+        return redirect(url_for("liste"))
+
+    # ---- Les deux Mac ont changé chacun de leur côté ------------------------------------------
+
+    @app.get("/deux-mac")
+    def deux_mac():
+        if nas["etat"] != "conflit":
+            return redirect(url_for("liste"))
+        try:
+            c = synchro.differences(cx, dossier())
+        except (OSError, sqlite3.Error):
+            noter("sans_nas")
+            return redirect(url_for("liste"))
+        return render_template("deux_mac.html", c=c, quand_fr=quand_fr)
+
+    @app.post("/deux-mac/reprendre")
+    def reprendre_le_nas():
+        g.deja_envoye = True
+        if nas["etat"] == "conflit":
+            try:
+                with synchro.verrou_validation(dossier(), maintenant()):
+                    synchro.ecarter_et_reprendre(cx, dossier(), maintenant())
+                noter("a_jour")
+            except synchro.ValidationEnCours:
+                flash(OCCUPE)
+                return redirect(url_for("deux_mac"))
+            except (synchro.NasAbsent, OSError):
+                flash("Le NAS ne répond pas : rien n'a changé. Vérifie Tailscale, puis réessaie.")
+                return redirect(url_for("deux_mac"))
         return redirect(url_for("liste"))
 
     # ---- Réglages et clients : chaque champ s'enregistre quand on le quitte -----------------

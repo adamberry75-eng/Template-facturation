@@ -11,14 +11,19 @@ from pathlib import Path
 DOSSIER = "Sauvegarde de l'app de facturation"
 
 
+def dossier_nas(dossier_factures: Path) -> Path:
+    return Path(dossier_factures).parent / DOSSIER
+
+
 def sauvegarder(cx: sqlite3.Connection, dossier_factures: Path, jour: date) -> bool:
     racine = Path(dossier_factures).parent
     if not racine.is_dir():
         return False
-    dossier = racine / DOSSIER
+    dossier = dossier_nas(dossier_factures)
     try:
         dossier.mkdir(exist_ok=True)
-        for nom in ("facturation.db", f"facturation-{jour:%Y-%m}.db"):
+        # La copie du mois d'abord, la copie à jour en dernier : elle ne change que si tout le reste a réussi.
+        for nom in (f"facturation-{jour:%Y-%m}.db", "facturation.db"):
             provisoire = dossier / f".{nom}.en-cours"
             copie = sqlite3.connect(provisoire)
             try:
