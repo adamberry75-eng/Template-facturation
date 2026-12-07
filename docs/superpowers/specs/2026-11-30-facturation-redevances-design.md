@@ -1,4 +1,5 @@
 # Facturation d'Oumami Records
+**Palier déclaré :** plan exécuté (2026-12-01)
 
 *Cadrage du 2026-11-30 · validé par Adam : « on part sur cette première base, on verra si j'ai besoin de plus plus tard » · élargi le même jour aux autres factures du label : « prends aussi en compte les autres presta de facturation que tu as remarqué »*
 

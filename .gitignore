@@ -46,6 +46,7 @@ docs/brief.md
 
 # réglages locaux de l'éditeur
 .claude/settings.local.json
+.claude/launch.json
 
 # python (journal de séance)
 __pycache__/
